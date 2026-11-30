@@ -20,8 +20,11 @@ import {
   escapeHtml,
   isResendConfigured,
   renderMessageHtml,
-  sendResendBatch
+  sendResendBatch,
+  sendResendEmail
 } from "@/lib/resend";
+import { renderBroadcastEmailHtml } from "@/lib/email-templates";
+import { createUnsubscribeToken } from "@/lib/unsubscribe";
 import { site } from "@/lib/site";
 import {
   createSupabaseAuthClient,
@@ -160,17 +163,7 @@ function parseOptionalDateTime(value: FormDataEntryValue | null) {
   return parsed.toISOString();
 }
 
-function renderBroadcastEmailHtml(name: string | null, message: string) {
-  const greeting = name?.trim() ? `Hi ${escapeHtml(name.trim())},` : "Hi,";
 
-  return `
-    <div style="font-family:Arial,sans-serif;line-height:1.7;color:#171717">
-      <p>${greeting}</p>
-      ${renderMessageHtml(message)}
-      <p style="margin-top:28px;color:#666">Align Mindset Initiative</p>
-    </div>
-  `;
-}
 
 function parseBlocks(value: FormDataEntryValue | null): ArticleBlock[] {
   if (typeof value !== "string") {
@@ -547,13 +540,24 @@ export async function sendBroadcast(
     status = "no_recipients";
   } else if (canSendNewsletterWithResend) {
     try {
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://alignmindsetinitiative.com.ng";
       await sendResendBatch(
-        recipients.map((recipient) => ({
-          to: [recipient.email as string],
-          subject,
-          html: renderBroadcastEmailHtml(recipient.name ?? null, message),
-          text: message
-        }))
+        recipients.map((recipient) => {
+          const unsubToken = createUnsubscribeToken(recipient.email as string);
+          return {
+            to: [recipient.email as string],
+            subject,
+            html: renderBroadcastEmailHtml({
+              subject,
+              message,
+              recipientName: recipient.name ?? null,
+              recipientEmail: recipient.email as string,
+              unsubscribeUrl: `${siteUrl}/unsubscribe?token=${unsubToken}`,
+              siteUrl
+            }),
+            text: message
+          };
+        })
       );
       status = "sent_to_resend";
     } catch (error) {
@@ -586,16 +590,35 @@ export async function sendBroadcast(
     }
   }
 
-  const { error: campaignError } = await supabase
-    .from("broadcast_campaigns")
-    .insert({
-      channel,
-      subject: subject || null,
-      message,
-      recipient_count: recipients.length,
-      status,
-      provider
-    });
+  const draftId = String(formData.get("draftId") ?? "").trim();
+  let campaignError = null;
+
+  if (draftId) {
+    const { error } = await supabase
+      .from("broadcast_campaigns")
+      .update({
+        channel,
+        subject: subject || null,
+        message,
+        recipient_count: recipients.length,
+        status,
+        provider
+      })
+      .eq("id", draftId);
+    campaignError = error;
+  } else {
+    const { error } = await supabase
+      .from("broadcast_campaigns")
+      .insert({
+        channel,
+        subject: subject || null,
+        message,
+        recipient_count: recipients.length,
+        status,
+        provider
+      });
+    campaignError = error;
+  }
 
   if (campaignError) {
     return {
@@ -637,6 +660,177 @@ export async function sendBroadcast(
       provider === "resend"
         ? `Sent newsletter update through Resend for ${recipients.length} recipients.`
         : `Sent ${channel} update to the configured webhook for ${recipients.length} recipients.`
+  };
+}
+
+export async function sendTestBroadcast(
+  _previousState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  if (!(await isAdminAuthenticated())) {
+    return {
+      ok: false,
+      message: "Your admin session expired. Sign in again to send tests."
+    };
+  }
+
+  const subject = String(formData.get("subject") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim();
+  const testEmail = String(formData.get("testEmail") ?? "").trim().toLowerCase();
+
+  if (!testEmail || !testEmail.includes("@")) {
+    return {
+      ok: false,
+      message: "Please enter a valid test email address."
+    };
+  }
+
+  if (!subject || !message) {
+    return {
+      ok: false,
+      message: "Please enter both a subject and a message to send a test."
+    };
+  }
+
+  if (!isResendConfigured()) {
+    return {
+      ok: false,
+      message: "Resend is not configured. Add RESEND_API_KEY and RESEND_FROM_EMAIL to send test emails."
+    };
+  }
+
+  try {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://alignmindsetinitiative.com.ng";
+    const sampleUnsubToken = createUnsubscribeToken(testEmail);
+    const html = renderBroadcastEmailHtml({
+      subject: `[TEST] ${subject}`,
+      message,
+      recipientName: "Test Subscriber",
+      recipientEmail: testEmail,
+      unsubscribeUrl: `${siteUrl}/unsubscribe?token=${sampleUnsubToken}`,
+      siteUrl
+    });
+
+    await sendResendEmail({
+      to: [testEmail],
+      subject: `[TEST] ${subject}`,
+      html,
+      text: message
+    });
+
+    return {
+      ok: true,
+      message: `Test email sent to ${testEmail}! Check your inbox.`
+    };
+  } catch (error) {
+    console.error("Test email send failed:", error);
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : "Failed to send test email."
+    };
+  }
+}
+
+export async function saveBroadcastDraft(
+  _previousState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  if (!(await isAdminAuthenticated())) {
+    return {
+      ok: false,
+      message: "Your admin session expired. Sign in again."
+    };
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const channel = String(formData.get("channel") ?? "newsletter");
+  const subject = String(formData.get("subject") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim();
+
+  if (!message && !subject) {
+    return {
+      ok: false,
+      message: "Add a subject or message to save a draft."
+    };
+  }
+
+  const supabase = createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      message: "Database connection unavailable."
+    };
+  }
+
+  if (id) {
+    const { error } = await supabase
+      .from("broadcast_campaigns")
+      .update({
+        channel,
+        subject: subject || null,
+        message,
+        status: "draft"
+      })
+      .eq("id", id);
+
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+  } else {
+    const { error } = await supabase
+      .from("broadcast_campaigns")
+      .insert({
+        channel,
+        subject: subject || null,
+        message,
+        recipient_count: 0,
+        status: "draft",
+        provider: "none"
+      });
+
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+  }
+
+  revalidatePath("/admin/broadcasts");
+  return {
+    ok: true,
+    message: "Draft saved successfully."
+  };
+}
+
+export async function deleteBroadcastCampaign(
+  campaignId: string
+): Promise<FormState> {
+  if (!(await isAdminAuthenticated())) {
+    return {
+      ok: false,
+      message: "Your admin session expired. Sign in again."
+    };
+  }
+
+  const supabase = createSupabaseServerClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      message: "Database connection unavailable."
+    };
+  }
+
+  const { error } = await supabase
+    .from("broadcast_campaigns")
+    .delete()
+    .eq("id", campaignId);
+
+  if (error) {
+    return { ok: false, message: error.message };
+  }
+
+  revalidatePath("/admin/broadcasts");
+  return {
+    ok: true,
+    message: "Campaign deleted."
   };
 }
 

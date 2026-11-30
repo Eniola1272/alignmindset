@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { FooterNewsletterForm } from "@/components/footer-newsletter-form";
 import { site } from "@/lib/site";
 
 export function SiteFooter() {
@@ -8,6 +9,22 @@ export function SiteFooter() {
   return (
     <footer className="footer">
       <div className="container">
+        {/* Newsletter Subscription Band */}
+        <div className="footer-newsletter-band">
+          <div className="footer-newsletter-copy">
+            <span className="eyebrow on-dark">NEWSLETTER</span>
+            <h3 className="footer-newsletter-heading">
+              Useful ideas. <em>Zero inbox noise.</em>
+            </h3>
+            <p className="footer-newsletter-desc">
+              Bi-weekly reflections on identity, deliberate execution, high-leverage skills, and building a life that supports change. Direct to your inbox.
+            </p>
+          </div>
+          <div className="footer-newsletter-form-container">
+            <FooterNewsletterForm />
+          </div>
+        </div>
+
         <div className="footer-grid">
           {/* Brand & Mission Column */}
           <div>
