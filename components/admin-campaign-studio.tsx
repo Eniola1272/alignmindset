@@ -19,7 +19,7 @@ import {
   ExternalLink
 } from "lucide-react";
 import { sendBroadcast, sendTestBroadcast, saveBroadcastDraft, deleteBroadcastCampaign, type FormState } from "@/lib/actions";
-import { formatBroadcastMessageHtml } from "@/lib/email-templates";
+import { formatBroadcastMessageHtml, personalizeText } from "@/lib/email-templates";
 import { useToast } from "@/components/toast-provider";
 import type { AdminCampaign } from "@/lib/admin-data";
 
@@ -379,7 +379,9 @@ export function AdminCampaignStudio({
                   </div>
                   <div className="meta-line">
                     <span className="meta-label">Subject:</span>
-                    <strong className="meta-subject">{subject || "Untitled Campaign"}</strong>
+                    <strong className="meta-subject">
+                      {subject ? personalizeText(subject, "Tomiwa") : "Untitled Campaign"}
+                    </strong>
                   </div>
                 </div>
 

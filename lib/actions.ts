@@ -23,7 +23,11 @@ import {
   sendResendBatch,
   sendResendEmail
 } from "@/lib/resend";
-import { renderBroadcastEmailHtml } from "@/lib/email-templates";
+import {
+  formatBroadcastMessageText,
+  personalizeText,
+  renderBroadcastEmailHtml
+} from "@/lib/email-templates";
 import { createUnsubscribeToken } from "@/lib/unsubscribe";
 import { site } from "@/lib/site";
 import {
@@ -544,18 +548,20 @@ export async function sendBroadcast(
       await sendResendBatch(
         recipients.map((recipient) => {
           const unsubToken = createUnsubscribeToken(recipient.email as string);
+          const unsubscribeUrl = `${siteUrl}/unsubscribe?token=${unsubToken}`;
+          const recipientName = recipient.name ?? null;
           return {
             to: [recipient.email as string],
-            subject,
+            subject: personalizeText(subject, recipientName),
             html: renderBroadcastEmailHtml({
               subject,
               message,
-              recipientName: recipient.name ?? null,
+              recipientName,
               recipientEmail: recipient.email as string,
-              unsubscribeUrl: `${siteUrl}/unsubscribe?token=${unsubToken}`,
+              unsubscribeUrl,
               siteUrl
             }),
-            text: message
+            text: formatBroadcastMessageText(message, recipientName, unsubscribeUrl)
           };
         })
       );
@@ -702,20 +708,22 @@ export async function sendTestBroadcast(
   try {
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://alignmindsetinitiative.com.ng";
     const sampleUnsubToken = createUnsubscribeToken(testEmail);
+    const unsubscribeUrl = `${siteUrl}/unsubscribe?token=${sampleUnsubToken}`;
+    const testSubject = `[TEST] ${personalizeText(subject, "Test Subscriber")}`;
     const html = renderBroadcastEmailHtml({
-      subject: `[TEST] ${subject}`,
+      subject: testSubject,
       message,
       recipientName: "Test Subscriber",
       recipientEmail: testEmail,
-      unsubscribeUrl: `${siteUrl}/unsubscribe?token=${sampleUnsubToken}`,
+      unsubscribeUrl,
       siteUrl
     });
 
     await sendResendEmail({
       to: [testEmail],
-      subject: `[TEST] ${subject}`,
+      subject: testSubject,
       html,
-      text: message
+      text: formatBroadcastMessageText(message, "Test Subscriber", unsubscribeUrl)
     });
 
     return {
