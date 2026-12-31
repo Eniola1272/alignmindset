@@ -6,13 +6,14 @@ import { activeMode, addLocal, historyKey, readHistory, type Sample } from "@/li
 type Input = {
   book: string;
   user?: string;
+  cloud: boolean;
   page: number;
   playing: boolean;
   blocked: boolean;
   finished: boolean;
 };
 
-export function useActivity({book, user, page, playing, blocked, finished}: Input) {
+export function useActivity({book, user, cloud, page, playing, blocked, finished}: Input) {
   const [failed, setFailed] = useState(false);
   const speaking = useRef(false);
   const input = useRef({page, playing, blocked, finished});
@@ -25,7 +26,6 @@ export function useActivity({book, user, page, playing, blocked, finished}: Inpu
   }, [page, playing, blocked, finished]);
 
   useEffect(() => {
-    const cloud = user && !book.startsWith("pdf-");
     let pending: Sample[] = [];
     let live = true;
     let previous = performance.now();
@@ -117,6 +117,6 @@ export function useActivity({book, user, page, playing, blocked, finished}: Inpu
       window.removeEventListener("pagehide", flush);
       void flush();
     };
-  }, [user, book]);
+  }, [user, book, cloud]);
   return {speaking, failed};
 }

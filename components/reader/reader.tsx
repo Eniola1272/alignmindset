@@ -50,7 +50,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   const marked = marks.some(mark => samePlace(mark, record));
   const position = record.percent === 100 ? 100 : progress(record, pages, text.length);
   const {speaking, failed: activityFailed} = useActivity({
-    book: id, user: profile?.id, page, playing, finished: position === 100,
+    book: id, user: profile?.id, cloud: !!profile && !!initial, page, playing, finished: position === 100,
     blocked: !loaded || !!error || !!panel || sync === "conflict"
   });
 

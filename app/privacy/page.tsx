@@ -52,6 +52,13 @@ export default function PrivacyPage() {
             and bookmarks. Separate local copies on other devices and guest
             copies remain until you remove them there.
           </p>
+          <p>
+            Readerboard stores your optional display name, daily goal and activity
+            privately in your account. For Align titles and synced PDFs, we record
+            active reading and listening time and page counts. Deleting a PDF
+            leaves your activity totals and page credit history intact. Guest
+            activity and reading time for device-only PDFs stay in this browser.
+          </p>
         </section>
         <section>
           <h2>Service providers</h2>

@@ -7,6 +7,7 @@ import { hasReaderAccess, ownsBook } from "@/lib/reader/access";
 import { readerAccount } from "@/lib/reader/account";
 import { validBatch } from "@/lib/reader/activity";
 import { catalog } from "@/lib/reader/catalog";
+import { personalId } from "@/lib/reader/personal";
 
 // Cache only edition metadata. The client cannot choose its own page limit or edition.
 const paidEdition = unstable_cache(async () => {
@@ -24,20 +25,26 @@ export async function POST(request: NextRequest) {
   const account = await readerAccount();
   if (!account) return new Response(null, {status: 401});
   const body = await request.json().catch(() => null);
-  const book = catalog(true).find(item => item.id === body?.book);
-  if (!book || body.user !== account.id || !validBatch(body.samples, Number.MAX_SAFE_INTEGER)) {
+  if (body?.user !== account.id || typeof body.book !== "string" || !validBatch(body.samples, Number.MAX_SAFE_INTEGER)) {
     return new Response(null, {status: 400});
   }
-  let edition = book.id + ":1";
-  let pages = book.pages;
-  if (book.kind === "purchase") {
+  const book = catalog(true).find(item => item.id === body.book);
+  let edition = body.book + ":1";
+  let pages = book?.pages;
+  if (personalId(body.book)) {
+    const {data, error} = await account.db.from("reader_pdfs").select("pages")
+      .eq("user_id", account.id).eq("book_id", body.book).eq("ready", true).maybeSingle();
+    if (error || !data) return new Response(null, {status: error ? 503 : 403});
+    pages = data.pages;
+  }
+  if (book?.kind === "purchase") {
     if (!(await ownsBook(account.email)) && !(await hasReaderAccess())) return new Response(null, {status: 403});
     const info = await paidEdition().catch(() => null);
     if (!info) return new Response(null, {status: 503});
     pages = info.pages;
     edition = book.id + ":" + info.version;
   }
-  if (!validBatch(body.samples, pages)) return new Response(null, {status: 400});
+  if (!pages || !validBatch(body.samples, pages)) return new Response(null, {status: 400});
   const db = createSupabaseServerClient();
   if (!db) return new Response(null, {status: 503});
   const { error } = await db.rpc("record_reader_activity", {

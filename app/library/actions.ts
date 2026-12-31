@@ -1,10 +1,20 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { accountClient } from "@/lib/reader/account";
+import { accountClient, readerAccount } from "@/lib/reader/account";
+import { validSettings, type ReaderSettings } from "@/lib/reader/dashboard";
 import { readerCookie } from "@/lib/reader/access";
 import { readerSession } from "@/lib/reader/session";
 import { site } from "@/lib/site";
+
+export async function saveReaderSettings(user: string, settings: ReaderSettings) {
+  const account = await readerAccount();
+  if (!account || account.id !== user || !validSettings(settings)) return false;
+  const {error} = await account.db.from("reader_profiles").upsert({
+    user_id: account.id, display_name: settings.display_name.trim(), daily_minutes: settings.daily_minutes
+  });
+  return !error;
+}
 
 export async function signInReader(method: "google" | "email", email: string) {
   const db = await accountClient(true);

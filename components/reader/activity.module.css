@@ -7,7 +7,7 @@
   display:flex; align-items:center; gap:10px;
 }
 .top, .activity dl div, .foot {justify-content:space-between; flex-wrap:wrap;}
-.activity strong {color:#92671b; font-size:14px; font-weight:600;}
+.activity strong {color:#92671b; font-size:14px; font-weight:600; overflow-wrap:anywhere;}
 .activity h1, .activity h2, .metrics b, .score {font:400 42px/1.15 Georgia,serif; margin:0;}
 .activity h1 {margin-top:6px;}
 .activity h2 {font-size:25px;}
@@ -43,13 +43,57 @@
 .activity details p {font-size:14px;color:var(--quiet);margin:0 0 10px;line-height:1.6;}
 .foot {border-top:1px solid var(--rule);padding-top:22px;}
 .foot a, .activity .retry {color:var(--green);font-weight:600;}
+.activity .scope {font-size:14px;color:var(--quiet);margin:16px 0 0;}
+.goal, .milestones li, .legend, .day {display:flex;align-items:center;gap:18px;}
+.goal {margin-top:24px; padding:22px 28px; background:var(--green); color:white;}
+.goal h2 {color:inherit;}
+.goal p {font-size:14px;margin:5px 0 0;color:#e0ebe5;}
+.goal button {margin-left:auto; color:#ffe099; min-height:42px; font-size:14px; font-weight:600;}
+.goal button:hover {text-decoration:underline;}
+.ring {width:78px;aspect-ratio:1;flex-shrink:0;position:relative;display:grid;place-items:center;color:#ffda77;font-weight:600;}
+.ring svg:first-child {position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:#ffffff30;stroke-width:7;}
+.ring circle+circle {stroke:currentColor;}
+.lower {border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8%;padding:34px 0;}
+.lower .top {min-height:42px;}
+.calendar .top>div {display:flex;align-items:center;}
+.calendar .top button {min-width:40px; height:40px; font-size:14px; font-weight:600;}
+.month {display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:15px 0;}
+.month span, .legend, .milestones span {font-size:13px; color:var(--quiet);}
+.month span {text-align:center;padding-bottom:6px;}
+.month button {background:#f0f1ec; height:41px; font-size:14px;}
+.calendar button:disabled {opacity:.38;cursor:default;}
+.calendar button:enabled:hover {box-shadow:inset 0 0 0 1px var(--green);}
+.month button[data-level=streak] {background:var(--green); color:white;}
+.month button[data-level=active] {background:#f9e5ab;}
+.month button[aria-pressed=true] {outline:2px solid #ae791c;outline-offset:1px;font-weight:700;}
+.legend span:before {content:"";display:inline-block;width:10px;height:10px;background:var(--green);margin-right:6px;}
+.legend span+span:before {background:#f9e5ab;}
+.day {margin-top:17px; flex-wrap:wrap; font-size:13px;gap:6px 14px;}
+.milestones {list-style:none; margin:12px 0 0; padding:0;}
+.milestones li {min-height:72px;border-bottom:1px solid var(--rule);gap:14px;}
+.milestones svg {color:var(--quiet);}
+.milestones li[data-earned=true] svg {color:#a47118;}
+.milestones span {display:block; margin-top:2px;}
+.milestones progress, .milestones svg:last-child {margin-left:auto;}
+.milestones progress {width:24%;height:5px;appearance:none;border:none;background:#e4e6df;accent-color:var(--green);}
+.milestones progress::-webkit-progress-bar {background:#e4e6df;}
+.milestones progress::-webkit-progress-value {background:var(--green);}
+.milestones progress::-moz-progress-bar {background:var(--green);}
 @media(max-width:850px) {
-  .layout {grid-template-columns:1fr;gap:30px;margin:26px 0;}
+  .layout, .lower {grid-template-columns:1fr;gap:30px;margin:26px 0;}
+  .lower {padding:24px 0 0;}
   .activity aside {border-left:none;padding:26px 0 0;border-top:1px solid var(--rule);}
   .activity {padding:28px 0;width:92%;}
   .activity h1 {font-size:34px;}
 }
 @media(max-width:550px) {
+  .goal {flex-wrap:wrap; padding:18px 16px 6px; gap:4px 14px;}
+  .goal button {margin-left:0; font-size:13px;}
+  .goal p {font-size:13px;}
+  .ring {width:59px;font-size:14px;}
+  .calendar .top button {min-width:34px;}
+  .month {gap:4px;}
+  .month button {height:38px;}
   .activity h2 {font-size:20px;}
   .activity .switcher button {padding:0 9px; font-size:12px;}
   .metrics div {font-size:12px;}
