@@ -1339,6 +1339,7 @@ export async function publishAskForHelpDigitalFile(): Promise<UploadState> {
   }
 
   const delivery = await deliverPendingAskForHelpOrders();
+  revalidateTag("ask-for-help-edition");
   revalidatePath("/admin/orders");
   revalidatePath("/books/ask-for-help");
 

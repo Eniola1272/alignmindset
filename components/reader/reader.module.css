@@ -41,6 +41,7 @@
 .shelf .add {margin-left: auto; padding: 0 19px; min-height: 42px; background: var(--green); color: white; font-size: 14px; font-weight: 600;}
 .shelf .add:hover {background: #216151;}
 .tools {margin-left:auto; display:flex; align-items:center; gap:18px;}
+.tools .mobileActivity {display:none;}
 .shelf .account {font-weight:600; font-size:14px; min-height:42px; color:var(--green);}
 .shelf .account[title="Reader account"] {border-radius:50%; width:40px; min-height:40px; background:#f7e7bc;}
 .auth {margin:auto; padding:0; width:min(410px,92%); border:none; background:var(--sheet); color:var(--text); white-space:normal;}
@@ -132,6 +133,11 @@
   .grid {grid-template-columns:repeat(4,minmax(0,1fr)); gap:32px 5%;}
   .feature h1 {font-size:36px;}
   .nav .wrap {gap:30px;}
+}
+@media(max-width:900px) {
+  .nav .wrap {gap:14px;}
+  .nav nav {display:none;}
+  .tools .mobileActivity {display:inline-flex; min-width:34px; height:40px;}
 }
 @media(max-width:760px) {
   .tools {gap:10px;}

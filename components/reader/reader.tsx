@@ -10,6 +10,7 @@ import {
 import { first, progress, readingVoice, samePlace, sentences, type Book, type Place } from "@/lib/reader/model";
 import { localId, positionWriter, resume, type SyncState } from "@/lib/reader/sync";
 import type { ReaderProfile } from "@/lib/reader/positions";
+import { useActivity } from "./use-activity";
 import s from "./reader.module.css";
 
 type Preferences = {theme: "Paper" | "Light" | "Night"; size: number; rate: number; voice: string};
@@ -48,6 +49,10 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   const showOriginal = !!doc && loaded && (original || !text.length);
   const marked = marks.some(mark => samePlace(mark, record));
   const position = record.percent === 100 ? 100 : progress(record, pages, text.length);
+  const {speaking, failed: activityFailed} = useActivity({
+    book: id, user: profile?.id, page, playing, finished: position === 100,
+    blocked: !loaded || !!error || !!panel || sync === "conflict"
+  });
 
   useEffect(() => {
     let live = true;
@@ -208,8 +213,10 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     utterance.voice = voice;
     utterance.lang = utterance.voice?.lang || "en";
     let live = true;
+    utterance.onstart = () => { if (live) speaking.current = true; };
     utterance.onend = () => {
       if (!live) return;
+      speaking.current = false;
       if (sentence + 1 < text.length) {
         setRecord(r => ({...r, sentence: sentence + 1, percent: 0}));
       } else if (page + 1 < pages) {
@@ -221,12 +228,13 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     };
     utterance.onerror = () => {
       if (!live) return;
+      speaking.current = false;
       setPlaying(false);
       setNotice("Speech stopped. Tap play or try another voice in settings.");
     };
     speech.speak(utterance);
-    return () => { live = false; speech.cancel(); };
-  }, [playing, current, prefs.rate, voice, page, sentence, pages, text.length, supported, loaded]);
+    return () => { live = false; speaking.current = false; speech.cancel(); };
+  }, [playing, current, prefs.rate, voice, page, sentence, pages, text.length, supported, loaded, speaking]);
 
   function go(to: Place) {
     manualScroll.current = false;
@@ -262,7 +270,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
         <button title="Reading settings" onClick={() => setPanel("settings")}><Settings2/></button>
       </div>
     </header>
-    <div className={s.viewport} ref={view} tabIndex={0}
+    <div className={s.viewport} data-reading-area ref={view} tabIndex={0}
       onWheel={() => { manualScroll.current = !playing; }}
       onTouchMove={() => { manualScroll.current = !playing; }}
       onKeyDown={e => {
@@ -288,6 +296,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
       </article>
     </div>
     {loaded && !error && <footer className={s.controls}>
+      {activityFailed && <small role="status">Readerboard could not save activity. Retrying...</small>}
       {sync === "conflict" && <div className={s.sync} role="alert">
         Progress and bookmarks differ. Keep:
         <button onClick={() => writer.current?.chooseLocal()}>This device ({position}%)</button>
@@ -298,13 +307,13 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
         <button onClick={() => window.location.reload()}>Retry sync</button>
       </div>}
       {(notice || storageError || !supported) && <small role="status">{notice || (storageError ? "Progress could not be saved." : "Speech is not supported in this browser.")}</small>}
-      <div className={s.seek}>
+      <div className={s.seek} data-reading-area>
         <span>{pages > 1 ? `Page ${page+1} / ${pages}` : text.length ? `Sentence ${sentence+1} / ${text.length}` : "Page 1"}</span>
         <input type="range" aria-label={pages > 1 ? "Page" : "Sentence"} min={1} max={pages > 1 ? pages : Math.max(1,text.length)}
           value={(pages > 1 ? page : sentence)+1} onChange={e => go(pages > 1 ? {page:+e.target.value - 1, sentence:0} : {page:0, sentence:+e.target.value - 1})}/>
         <span>{position}%</span>
       </div>
-      <div className={s.player}>
+      <div className={s.player} data-reading-area>
         {pages > 1 && <button disabled={!page} title="Previous page" onClick={() => go({page:page-1,sentence:0})}><ChevronLeft/></button>}
         <button disabled={!sentence} title="Previous sentence" onClick={() => go({page,sentence:sentence-1})}><SkipBack/></button>
         <button className={s.play} disabled={!current || !supported} title={playing ? "Pause" : "Read aloud"} onClick={togglePlay}>

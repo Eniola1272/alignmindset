@@ -1,0 +1,61 @@
+.activity {
+  width:min(1060px,89%);
+  margin:auto;
+  padding:56px 0;
+}
+.top, .foot, .detail, .metrics, .switcher, .score, .activity dt, .activity dl div {
+  display:flex; align-items:center; gap:10px;
+}
+.top, .activity dl div, .foot {justify-content:space-between; flex-wrap:wrap;}
+.activity strong {color:#92671b; font-size:14px; font-weight:600;}
+.activity h1, .activity h2, .metrics b, .score {font:400 42px/1.15 Georgia,serif; margin:0;}
+.activity h1 {margin-top:6px;}
+.activity h2 {font-size:25px;}
+.activity>.top {border-bottom:1px solid var(--rule); padding-bottom:26px;}
+.activity>.top>span,.foot {color:var(--quiet); font-size:14px;}
+.layout {display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:5%; margin:40px 0;}
+.switcher {gap:0; border:1px solid var(--rule); background:white;}
+.activity .switcher button {padding:0 14px; height:38px; font-size:13px; font-weight:600;}
+.switcher button[aria-pressed=true] {background:var(--green); color:white;}
+.metrics {margin:34px 0 26px; gap:0;}
+.metrics div {width:33.33%;font-size:14px;color:var(--quiet);}
+.metrics svg {width:17px;height:17px;vertical-align:middle;color:var(--green);margin-right:7px;}
+.metrics div:nth-child(2) svg {color:#ab7923;}
+.metrics b {font-size:30px;display:block;margin-top:8px;color:var(--text);}
+.chart {display:flex;align-items:stretch;}
+.activity .chart button {flex:1; flex-direction:column; font-size:13px; color:var(--quiet); height:202px;}
+.chart button>span:last-child {height:22px;}
+.chart button[aria-pressed=true] {font-weight:700; color:var(--green);}
+.track {display:flex; flex-direction:column;justify-content:flex-end; width:min(50%,40px); height:168px; background:#eff0eb; border-bottom:2px solid #cdd3ce;}
+.chart[data-period="30"] .track {width:75%;}
+.chart button:is(:hover,[aria-pressed=true]) .track {outline:1px solid #8a9c93; outline-offset:2px;}
+.track i {display:block;background:#dca837;}
+.track i+i {background:var(--green);}
+.detail {font-size:13px;flex-wrap:wrap;gap:8px 18px;margin-top:16px;}
+.detail span:before {content:"";display:inline-block;width:9px;height:9px;margin-right:6px;background:var(--green);}
+.detail span:last-child:before {background:#dca837;}
+.activity aside {border-left:1px solid var(--rule);padding-left:12%;}
+.score {font-size:32px;margin:30px 0 18px;}
+.score svg, .activity dt svg {color:#ab7923;}
+.activity dl div {padding:16px 0; border-bottom:1px solid var(--rule);}
+.activity dd {margin:0; font-weight:600;}
+.activity summary {cursor:pointer;font-size:14px;font-weight:600;padding:10px 0;}
+.activity details p {font-size:14px;color:var(--quiet);margin:0 0 10px;line-height:1.6;}
+.foot {border-top:1px solid var(--rule);padding-top:22px;}
+.foot a, .activity .retry {color:var(--green);font-weight:600;}
+@media(max-width:850px) {
+  .layout {grid-template-columns:1fr;gap:30px;margin:26px 0;}
+  .activity aside {border-left:none;padding:26px 0 0;border-top:1px solid var(--rule);}
+  .activity {padding:28px 0;width:92%;}
+  .activity h1 {font-size:34px;}
+}
+@media(max-width:550px) {
+  .activity h2 {font-size:20px;}
+  .activity .switcher button {padding:0 9px; font-size:12px;}
+  .metrics div {font-size:12px;}
+  .metrics b {font-size:21px;}
+  .metrics svg {margin-right:4px; width:14px; height:14px;}
+  .detail {gap:7px; font-size:12px;}
+  .activity .chart button {font-size:11px;}
+  .chart[data-period="30"] .track {width:60%;}
+}

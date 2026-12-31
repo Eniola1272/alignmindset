@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { localId, resume } from "@/lib/reader/sync";
 import type { ReaderProfile } from "@/lib/reader/positions";
@@ -103,6 +103,7 @@ export function Shelf({books, invalid, profile, login}: {
         <Link href="/" className={s.logo}><BookOpenText size={29}/>Align Reader</Link>
         <nav>
           <Link href="/library" aria-current="page">My library</Link>
+          <Link href="/library/activity" prefetch={false}>Activity</Link>
           <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
         </nav>
         <input hidden type="file" accept=".pdf,application/pdf" ref={file} onChange={e => {
@@ -111,6 +112,8 @@ export function Shelf({books, invalid, profile, login}: {
           e.target.value = "";
         }}/>
         <div className={s.tools}>
+          <Link className={s.mobileActivity} href="/library/activity" title="Reading activity"
+            aria-label="Reading activity" prefetch={false}><ChartNoAxesColumn size={19}/></Link>
           <button className={s.add} disabled={busy} onClick={() => file.current?.click()}>
             <Plus size={18}/>{busy ? "Adding..." : "Add PDF"}
           </button>
