@@ -2,20 +2,23 @@ import "server-only";
 import { readerAccount } from "./account";
 import { ownsBook } from "./access";
 import { validRecord } from "./model";
-import { catalog } from "./catalog";
+import { cloudBook } from "./personal";
 import type { ReaderProfile } from "./positions";
 
 export async function loadProfile(): Promise<ReaderProfile | null> {
   const account = await readerAccount();
   if (!account) return null;
   const { db, id, email } = account;
-  const [ownsPurchase, { data, error }] = await Promise.all([
+  const [ownsPurchase, { data, error }, pdfs] = await Promise.all([
     ownsBook(email),
     db.from("reader_positions").select("book_id, position, revision")
-      .eq("user_id", id).in("book_id", catalog(true).map(b => b.id))
+      .eq("user_id", id),
+    db.from("reader_pdfs").select("book_id,title,author,pages")
+      .eq("user_id", id).eq("ready", true).order("created_at", {ascending:false})
   ]);
   const positions = error ? null : Object.fromEntries((data ?? [])
     .filter(row => validRecord(row.position))
     .map(({book_id, position, revision}) => [book_id, { position, revision }]));
-  return { id, email, positions, ownsPurchase };
+  return { id, email, positions, ownsPurchase,
+    pdfs: pdfs.error ? null : pdfs.data.map(row => cloudBook(row, id)) };
 }

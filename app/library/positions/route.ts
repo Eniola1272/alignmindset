@@ -1,19 +1,30 @@
 import { NextRequest } from "next/server";
 import { readerAccount } from "@/lib/reader/account";
 import { catalog } from "@/lib/reader/catalog";
-import { validSave } from "@/lib/reader/positions";
+import { validSave, type Pending } from "@/lib/reader/positions";
+import { personalId } from "@/lib/reader/personal";
 
 export async function POST(request: NextRequest) {
   if (request.headers.get("content-type") !== "application/json") return new Response(null, {status: 415});
   const account = await readerAccount();
   if (!account) return new Response(null, {status: 401});
   const body = await request.json().catch(() => null);
-  if (!body || account.id !== body.user || !catalog(true).some(b => b.id === body.book) ||
-      !validSave(body.save) || JSON.stringify(body.save.position).length > 50000) {
+  if (!body || account.id !== body.user || !validSave(body.save) ||
+      JSON.stringify(body.save.position).length > 50000) {
     return new Response(null, {status: 400});
   }
-  const { position, revision, base } = body.save;
+  const { position, revision, base }: Pending = body.save;
   const { db, id } = account;
+  if (personalId(body.book)) {
+    const {data: pdf} = await db.from("reader_pdfs").select("pages")
+      .eq("user_id",id).eq("book_id",body.book).eq("ready",true).maybeSingle();
+    if (!pdf) return new Response(null, {status:404});
+    if (position.page >= pdf.pages || position.marks.some(mark => mark.page >= pdf.pages)) {
+      return new Response(null, {status:400});
+    }
+  } else if (!catalog(true).some(b => b.id === body.book)) {
+    return new Response(null, {status:400});
+  }
   const table = db.from("reader_positions");
   // Compare and write in one database operation, including concurrent first saves.
   const write = base

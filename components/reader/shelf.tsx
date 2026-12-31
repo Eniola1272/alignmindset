@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
-import { localId, resume } from "@/lib/reader/sync";
+import { clearPosition, resume } from "@/lib/reader/sync";
+import { mergeShelf, pdfUrl } from "@/lib/reader/personal";
 import type { ReaderProfile } from "@/lib/reader/positions";
 import { Account } from "./account";
 import { useToast } from "@/components/toast-provider";
@@ -12,7 +14,7 @@ import s from "./reader.module.css";
 
 function Cover({ book }: { book: Book }) {
   const i = book.artwork ?? 0;
-  if (book.cover) return <span className={s.cover}><img src={book.cover} alt="" /></span>;
+  if (book.cover) return <span className={s.cover}><img src={book.cover} loading="lazy" alt="" /></span>;
   return (
     <span className={s.cover} aria-hidden style={{
       backgroundPosition: `${(i % 3) * 50}% ${i < 3 ? 0 : 100}%`,
@@ -28,12 +30,15 @@ const filters = ["All", "Reading", "Finished", "Bookmarked"] as const;
 export function Shelf({books, invalid, profile, login}: {
   books: Book[]; invalid: boolean; profile: ReaderProfile | null; login?: string
 }) {
-  const [items, setItems] = useState(books);
+  const router = useRouter();
+  const [items, setItems] = useState(() => mergeShelf([], profile?.pdfs ?? [], books));
   const [records, setRecords] = useState<Record<string, RecordState>>({});
   const [filter, setFilter] = useState<typeof filters[number]>("All");
   const [query, setQuery] = useState("");
   const [list, setList] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState("");
+  const [autoSync, setAutoSync] = useState(true);
   const file = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
@@ -43,46 +48,95 @@ export function Shelf({books, invalid, profile, login}: {
       const { localBooks } = await import("@/lib/reader/pdf");
       const local = await localBooks(profile?.id).catch(() => []);
       if (!live) return;
-      const all = [...local, ...books];
+      const all = mergeShelf(local, profile?.pdfs ?? [], books);
       setItems(all);
       setRecords(Object.fromEntries(all.map(book => [book.id, resume(book.id, profile)])));
       try { setList(localStorage.getItem("reader:view") === "list"); } catch {}
+      if (profile) {
+        try { setAutoSync(localStorage.getItem("reader:autoSync:" + profile.id) !== "off"); } catch {}
+      }
     }
     void refresh();
     window.addEventListener("pageshow", refresh);
     return () => { live = false; window.removeEventListener("pageshow", refresh); };
   }, [books, profile]);
 
+  useEffect(() => {
+    if (!profile) return;
+    const refresh = () => {
+      if (!document.hidden && !busy && !syncing) router.refresh();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
+  }, [profile, router, busy, syncing]);
+
+  async function syncPdf(book: Book) {
+    if (!profile) return;
+    setSyncing(book.id);
+    try {
+      const {uploadPdf} = await import("@/lib/reader/pdf");
+      await uploadPdf(book, profile.id);
+      router.refresh();
+      showToast({title:"PDF synced", message:book.title, tone:"success"});
+    } catch (error) {
+      showToast({title:"Saved on this device", message:error instanceof Error ? error.message : "Retry sync from your shelf.", tone:"error"});
+    } finally { setSyncing(""); }
+  }
+
   async function add(input: File) {
     setBusy(true);
     try {
       const { importPdf } = await import("@/lib/reader/pdf");
       const book = await importPdf(input, profile?.id);
+      if (profile?.pdfs?.some(b => b.id === book.id)) {
+        showToast({message:"This PDF is already in your cloud library.", tone:"info"});
+        return;
+      }
       setItems(current => [book, ...current.filter(b => b.id !== book.id)]);
       setFilter("All");
       setQuery("");
-      showToast({title: "Added to this device", message: book.title, tone: "success"});
+      if (profile && autoSync && profile.pdfs) await syncPdf(book);
+      else showToast({title: "Added to this device", message: book.title, tone: "success"});
     } catch (e) {
       showToast({title: "Could not add book", message: e instanceof Error ? e.message : "Check your browser storage.", tone: "error"});
     } finally { setBusy(false); }
   }
 
   async function remove(book: Book) {
-    if (!confirm(`Remove "${book.title}" and its reading progress from this device?`)) return;
+    const cloud = book.kind === "cloud";
+    const warning = cloud
+      ? `Delete "${book.title}", its bookmarks and progress from your cloud library and this device? Separate local copies on other devices will remain.`
+      : `Remove "${book.title}" and its reading progress from this device?`;
+    if (!confirm(warning)) return;
+    setBusy(true);
     try {
-      if (book.kind === "purchase") {
+      if (cloud && profile) {
+        const response = await fetch(pdfUrl(book.id, profile.id), {
+          method:"DELETE", headers:{"Content-Type":"application/json"}
+        });
+        if (!response.ok) throw new Error();
+        const {localBooks, removeLocal} = await import("@/lib/reader/pdf");
+        for (const local of await localBooks(profile.id)) {
+          if (local.id === book.id || local.syncedId === book.id) {
+            await removeLocal(local.id, profile.id);
+            clearPosition(local.id, profile.id);
+          }
+        }
+        router.refresh();
+      } else if (book.kind === "purchase") {
         const response = await fetch("/library/file", { method: "DELETE" });
         if (!response.ok) throw new Error();
       } else {
         const {removeLocal} = await import("@/lib/reader/pdf");
         await removeLocal(book.id, profile?.id);
       }
-      if (!profile || book.kind === "local") localStorage.removeItem("reader:v1:" + localId(book.id, profile?.id));
+      if (!profile || book.kind !== "purchase") clearPosition(book.id, profile?.id);
       setItems(current => current.filter(b => b.id !== book.id));
+      showToast({message:"Book removed.", tone:"success"});
       if (book.kind === "purchase") window.location.replace("/library");
     } catch {
       showToast({title: "Could not remove book", message: "Please try again.", tone: "error"});
-    }
+    } finally { setBusy(false); }
   }
 
   const state = (book: Book) => records[book.id] ?? first;
@@ -114,16 +168,20 @@ export function Shelf({books, invalid, profile, login}: {
         <div className={s.tools}>
           <Link className={s.mobileActivity} href="/library/activity" title="Reading activity"
             aria-label="Reading activity" prefetch={false}><ChartNoAxesColumn size={19}/></Link>
-          <button className={s.add} disabled={busy} onClick={() => file.current?.click()}>
-            <Plus size={18}/>{busy ? "Adding..." : "Add PDF"}
+          <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF to your private cloud library" : "Add a PDF to this device"} onClick={() => file.current?.click()}>
+            {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add PDF"}
           </button>
-          <Account profile={profile} login={login} books={books}/>
+          <Account profile={profile} login={login} books={books} autoSync={autoSync} onSyncChange={enabled => {
+            setAutoSync(enabled);
+            try { localStorage.setItem("reader:autoSync:" + profile?.id, enabled ? "on" : "off"); } catch {}
+          }}/>
         </div>
       </div>
     </header>
     <div className={s.wrap}>
       {invalid && <p role="alert">This order link is invalid. Open the link from your purchase email or contact Align Mindset.</p>}
       {profile && !profile.positions && <p role="alert">Cloud sync is unavailable. Your progress will stay on this device until you reconnect.</p>}
+      {profile?.pdfs === null && <p role="alert">Your cloud PDFs are unavailable. New PDFs will stay on this device until you retry.</p>}
       <section className={s.feature}>
         <div className={s.kicker}><Bookmark size={16} fill="currentColor"/>{recent ? "Continue reading" : pick.kind === "purchase" ? "Your book" : "Editor's pick"}</div>
         <h1>{pick.title}</h1>
@@ -164,8 +222,13 @@ export function Shelf({books, invalid, profile, login}: {
                 <div className={s.meter}><progress max="100" value={state(book).percent}/>{state(book).percent}%</div>
               </div>
             </Link>
-            {(book.kind === "local" || (book.kind === "purchase" && !profile?.ownsPurchase)) &&
-              <button className={s.remove} title="Remove from this device" onClick={() => remove(book)}><Trash2 size={16}/></button>}
+            {profile && book.kind === "local" &&
+              <button className={s.upload} disabled={!!syncing || busy} onClick={() => syncPdf(book)}>
+                <CloudUpload size={16}/>{syncing === book.id ? "Syncing..." : "Sync PDF"}
+              </button>}
+            {book.kind === "cloud" && <span className={s.synced} title="Synced across devices"><Cloud size={16}/>Synced</span>}
+            {(book.kind === "local" || book.kind === "cloud" || (book.kind === "purchase" && !profile?.ownsPurchase)) &&
+              <button className={s.remove} disabled={busy || !!syncing} title={book.kind === "cloud" ? "Delete from cloud library" : "Remove from this device"} onClick={() => remove(book)}><Trash2 size={16}/></button>}
           </article>)}
         </div>
         {!visible.length && <div className={s.empty}>
@@ -173,7 +236,7 @@ export function Shelf({books, invalid, profile, login}: {
           <button onClick={() => {setFilter("All");setQuery("");}}>Show all books</button>
         </div>}
       </section>
-      <footer className={s.foot}>{profile ? "Personal PDFs stay in this browser." : "Personal PDFs and reading progress are saved in this browser."}
+      <footer className={s.foot}>{profile?.pdfs && autoSync ? "Private PDF sync on · 50 MB per file · 500 MB per account" : "New PDFs are saved in this browser only."}
         <Link href="/books">Bookstore <ArrowUpRight size={14}/></Link>
         <Link href="/">Align Mindset <ArrowUpRight size={14}/></Link>
       </footer>

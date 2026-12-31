@@ -1,0 +1,41 @@
+import type { Book } from "./model";
+
+export const pdfBucket = "reader-pdfs";
+export const pdfMaxBytes = 50 * 1024 * 1024;
+
+export function mergeShelf(local: Book[], cloud: Book[], catalog: Book[]) {
+  const synced = new Set(cloud.map(b => b.id));
+  return [
+    ...local.filter(b => !synced.has(b.syncedId ?? b.id)),
+    ...cloud,
+    ...catalog
+  ];
+}
+
+export function personalId(id: unknown): id is string {
+  return typeof id === "string" && /^pdf-[a-f0-9]{64}$/.test(id);
+}
+
+export function validUpload(value: unknown) {
+  const v = value as Book & {bytes: number};
+  return !!v && personalId(v.id) && typeof v.title === "string" && v.title.trim().length > 0 &&
+    v.title.length <= 300 && typeof v.author === "string" && v.author.trim().length > 0 &&
+    v.author.length <= 200 && Number.isInteger(v.pages) && v.pages > 0 && v.pages <= 1000000 &&
+    Number.isInteger(v.bytes) && v.bytes > 0 && v.bytes <= pdfMaxBytes &&
+    typeof v.cover === "string" && v.cover.length <= 150000 &&
+    /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(v.cover);
+}
+
+export function pdfUrl(id: string, user: string, cover = false) {
+  return "/library/pdfs/" + id + "?user=" + encodeURIComponent(user) + (cover ? "&cover=1" : "");
+}
+
+export function cloudBook(row: {book_id: string; title: string; author: string; pages: number}, user: string): Book {
+  return { id: row.book_id, kind: "cloud", title: row.title, author: row.author,
+    pages: row.pages, cover: pdfUrl(row.book_id, user, true) };
+}
+
+export async function pdfId(file: Blob) {
+  const bytes = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return "pdf-" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+}

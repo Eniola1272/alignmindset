@@ -6,7 +6,8 @@ export type Book = {
   cover?: string;
   paragraphs?: string[];
   pages: number;
-  kind: "essay" | "purchase" | "local";
+  kind: "essay" | "purchase" | "local" | "cloud";
+  syncedId?: string;
 };
 
 export type Place = { page: number; sentence: number };

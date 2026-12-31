@@ -39,6 +39,21 @@ export default function PrivacyPage() {
           </p>
         </section>
         <section>
+          <h2>Align Reader</h2>
+          <p>
+            When you sign in, new PDFs sync to your private library by default.
+            We store the file, cover, book details, reading position and bookmarks
+            in Supabase so you can read on your other devices. You can turn off
+            sync for new PDFs in Reader account on each device. Guest files stay
+            in your browser unless you choose to import them.
+          </p>
+          <p>
+            Deleting a synced PDF removes the cloud copy and its saved position
+            and bookmarks. Separate local copies on other devices and guest
+            copies remain until you remove them there.
+          </p>
+        </section>
+        <section>
           <h2>Service providers</h2>
           <p>
             We use trusted providers to host website data, deliver email, and
@@ -54,7 +69,7 @@ export default function PrivacyPage() {
             contact us at <a href={`mailto:${site.email}`}>{site.email}</a>.
           </p>
         </section>
-        <p className="legalUpdated">Last updated: September 17, 2026</p>
+        <p className="legalUpdated">Last updated: December 31, 2026</p>
       </div>
     </article>
   );

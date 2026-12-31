@@ -1,4 +1,4 @@
-import { validRecord, type RecordState } from "./model";
+import { validRecord, type Book, type RecordState } from "./model";
 
 export type Saved = { position: RecordState; revision: string };
 export type Pending = Saved & { base: string | null };
@@ -8,6 +8,7 @@ export type ReaderProfile = {
   email: string;
   positions: Positions | null;
   ownsPurchase: boolean;
+  pdfs?: Book[] | null;
 };
 
 export function validSave(value: unknown): value is Pending {

@@ -59,6 +59,8 @@
 .auth .divider, .auth .cloud, .sync {display:flex; align-items:center; gap:10px; color:var(--quiet); font-size:13px;}
 .divider::before,.divider::after {content:""; flex:1; height:1px; background:var(--rule);}
 .auth .failure {color:#952e20;}
+.auth .autoSync {display:flex;align-items:center;gap:10px;cursor:pointer;}
+.autoSync input {width:18px;height:18px;min-height:0;accent-color:var(--green);cursor:pointer;}
 .sync {justify-content:center; flex-wrap:wrap; gap:0 12px;}
 .sync button {font-weight:600; text-decoration:underline;}
 .feature {
@@ -124,6 +126,15 @@
 .list .item {display:flex; align-items:center; gap:15px; padding:15px 0; border-bottom:1px solid var(--rule);}
 .list .item a {display:flex; flex:1; min-width:0; gap:24px; justify-content:flex-start;}
 .list .remove {position:static;}
+.item .upload, .synced {display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--green); font-weight:600; min-height:36px;}
+.item .upload:hover {text-decoration:underline;}
+.list .upload, .list .synced {flex-shrink:0;}
+@media(max-width:550px) {
+  .list .item {flex-wrap:wrap; gap:6px 10px;}
+  .list .item a {gap:14px;flex-basis:calc(100% - 48px);}
+  .list .remove {order:1;}
+  .list .upload, .list .synced {order:2; margin-left:84px;}
+}
 .list .cover {width:70px; flex-shrink:0;}
 .list .description {margin:0; width:min(470px,100%);}
 .empty {padding: 60px 0; text-align:center;}
@@ -173,6 +184,7 @@
   .nav nav svg {display:none;}
   .shelf .logo {font-size:19px;}
   .shelf .add {font-size:12px; gap:3px; padding:0 9px; min-height:38px;}
+  .shelf .add:disabled svg {display:none;}
 }
 @media(max-width:389px) {
   .shelf .logo {font-size:18px;}

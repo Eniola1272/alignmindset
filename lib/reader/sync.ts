@@ -17,12 +17,19 @@ function queued(id: string, user: string): Pending | null {
 }
 
 export function resume(id: string, profile: ReaderProfile | null) {
-  if (!profile || id.startsWith("pdf-")) return readState(localId(id, profile?.id));
+  if (!profile || (id.startsWith("pdf-") && !profile.pdfs?.some(b => b.id === id))) {
+    return readState(localId(id, profile?.id));
+  }
   const remote = profile.positions?.[id];
   const pending = queued(id, profile.id);
   if (pending) return pending.position;
   if (remote) return remote.position;
   return profile.positions ? first : readState(localId(id, profile.id));
+}
+
+export function clearPosition(id: string, user?: string) {
+  localStorage.removeItem("reader:v1:" + localId(id, user));
+  if (user) localStorage.removeItem(queueKey(id, user));
 }
 
 export type SyncState = "saved" | "pending" | "offline" | "conflict";
