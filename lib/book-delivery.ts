@@ -105,6 +105,12 @@ export async function isAskForHelpDigitalFileReady() {
   return !error && Boolean(data?.some((file) => file.name === "ask-for-help.pdf"));
 }
 
+export function getReaderUrl(downloadUrl: string) {
+  const url = new URL(downloadUrl);
+  url.pathname = "/library/claim";
+  return url.toString();
+}
+
 function renderDeliveryEmail(name: string, downloadUrl: string) {
   const logoUrl = `${getSiteUrl()}/brand/align-mindset-logo.png`;
 
@@ -119,6 +125,7 @@ function renderDeliveryEmail(name: string, downloadUrl: string) {
           <h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:32px;line-height:1.1;font-weight:400">Your copy of Ask for Help is ready.</h1>
           <p style="margin:0 0 24px;line-height:1.7;color:#5f665f">Thank you for your purchase. Use the button below to download your digital edition. This order link is personal to you, so please keep it private.</p>
           <p style="margin:0 0 26px">
+            <a href="${escapeHtml(getReaderUrl(downloadUrl))}" style="display:inline-block;background:#1e2a22;color:white;text-decoration:none;padding:14px 22px;font-weight:700">Read in Align Reader</a>
             <a href="${escapeHtml(downloadUrl)}" style="display:inline-block;background:#d8a327;color:#171717;text-decoration:none;padding:14px 22px;font-weight:700">Download Ask for Help</a>
           </p>
           <div style="border-top:1px solid #ded9cb;padding-top:18px;color:#6b716b;font-size:13px;line-height:1.7">
@@ -214,7 +221,7 @@ async function deliverOrder(order: BookOrder, force = false) {
       to: [order.customer_email],
       subject: "Your copy of Ask for Help is ready",
       html: renderDeliveryEmail(order.customer_name, downloadUrl),
-      text: `Hi ${order.customer_name},\n\nThank you for purchasing Ask for Help. Download your digital copy here:\n${downloadUrl}\n\nThis order link is personal to you.\n\nAlign Mindset Initiative`
+      text: `Hi ${order.customer_name},\n\nRead in Align Reader: ${getReaderUrl(downloadUrl)}\n\nDownload your copy: ${downloadUrl}\n\nKeep these links private.\n\nAlign Mindset Initiative`
     });
 
     const deliveredAt = new Date().toISOString();

@@ -45,6 +45,7 @@ export function SiteFooter() {
               <Link href="/#approach">Our approach</Link>
               <Link href="/progress-builder">90-day planning</Link>
               <Link href="/books">Books &amp; Curriculum</Link>
+              <Link href="/library">Align Reader</Link>
             </div>
           </div>
 

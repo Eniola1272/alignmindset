@@ -17,6 +17,9 @@ export function AppChrome({
   newsletterPopupRevision
 }: AppChromeProps) {
   const pathname = usePathname();
+  if (pathname === "/library" || pathname.startsWith("/library/")) {
+    return <main>{children}</main>;
+  }
   const isAdmin = pathname.startsWith("/admin");
   const isHome = pathname === "/";
   const isLandingPage =

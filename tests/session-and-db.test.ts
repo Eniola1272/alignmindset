@@ -26,10 +26,15 @@ test("Session & Token: generates secure tokens and deterministic SHA-256 hashes"
   assert.equal(hash1.length, 64);
 });
 
-test("Middleware: creates anonymous session cookie if missing and preserves existing cookie", () => {
+test("Library requests do not start Progress Builder sessions", async () => {
+  const result = await middleware(new NextRequest("http://localhost:3000/library"));
+  assert.equal(result.cookies.getAll().length, 0);
+});
+
+test("Middleware: creates anonymous session cookie if missing and preserves existing cookie", async () => {
   // 1. Request without cookie receives a new session cookie
   const reqWithoutCookie = new NextRequest("http://localhost:3000/progress-builder");
-  const res1 = middleware(reqWithoutCookie);
+  const res1 = await middleware(reqWithoutCookie);
   const setCookie = res1.cookies.get(SESSION_TOKEN_COOKIE);
   assert.ok(setCookie, "Cookie should be set on response");
   assert.equal(typeof setCookie.value, "string");
@@ -42,7 +47,7 @@ test("Middleware: creates anonymous session cookie if missing and preserves exis
       cookie: `${SESSION_TOKEN_COOKIE}=${existingVal}`
     }
   });
-  const res2 = middleware(reqWithCookie);
+  const res2 = await middleware(reqWithCookie);
   const retainedCookie = res2.cookies.get(SESSION_TOKEN_COOKIE);
   // In Next.js, NextResponse.next() without modification won't reset the cookie
   assert.equal(retainedCookie?.value ?? existingVal, existingVal);

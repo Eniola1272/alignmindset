@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Download, XCircle } from "lucide-react";
 import { askForHelpBook, formatNaira } from "@/lib/book-bundle";
-import { verifyAndFulfillAskForHelpOrder } from "@/lib/book-delivery";
+import { getReaderUrl, verifyAndFulfillAskForHelpOrder } from "@/lib/book-delivery";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +49,7 @@ export default async function AskForHelpThankYouPage({
       await supabase
         .from("book_orders")
         .update({ status: "cancelled" })
+        .eq("status", "pending")
         .eq("tx_ref", txRef)
         .eq("product_slug", askForHelpBook.slug);
     }
@@ -96,6 +97,11 @@ export default async function AskForHelpThankYouPage({
             ) : null}
           </dl>
           <div className="askHelpThankYouActions">
+            {downloadUrl && (
+              <a className="primaryButton" href={getReaderUrl(downloadUrl)}>
+                Read in Align Reader <ArrowRight size={17} />
+              </a>
+            )}
             {downloadUrl ? (
               <a className="primaryButton" href={downloadUrl}>
                 <Download size={17} aria-hidden="true" />

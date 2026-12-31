@@ -60,12 +60,12 @@ const faqs = [
   {
     question: "What happens after I pay?",
     answer:
-      "After Flutterwave verifies your payment, the download appears on the confirmation page and a personal download link is sent to your email."
+      "For Ask for Help, you can read in Align Reader or download the PDF after payment. Your email also includes both links. Bundle orders have a separate payment confirmation."
   },
   {
     question: "Can I buy one book only?",
     answer:
-      "The current offer is built around the bundle. Each book is worth N3,500, but the complete 4-book bundle is N4,900."
+      "Yes. You can buy Ask for Help separately or choose the complete four-book bundle."
   },
   {
     question: "Are these physical books?",
