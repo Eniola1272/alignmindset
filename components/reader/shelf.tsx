@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { clearPosition, resume } from "@/lib/reader/sync";
 import { mergeShelf, pdfUrl } from "@/lib/reader/personal";
@@ -217,7 +217,10 @@ export function Shelf({books, invalid, profile, login}: {
       </section>
 
       <section aria-label="Bookshelf">
-        <Link href="/library/discover" className={s.discover}><Headphones size={17}/>Discover {audiobooks.length} free audiobooks <ArrowUpRight size={16}/></Link>
+        <div className={s.shortcuts}>
+          <Link href="/library/discover" className={s.discover}><Headphones size={17}/>Discover {audiobooks.length} free audiobooks <ArrowUpRight size={16}/></Link>
+          <Link href="/library/challenges" className={s.discover} prefetch={false}><Flag size={17}/>Weekly challenges <ArrowUpRight size={16}/></Link>
+        </div>
         <div className={s.heading}>
           <h2>My bookshelf</h2>
           <label className={s.search}><Search size={17}/>

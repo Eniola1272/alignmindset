@@ -32,6 +32,7 @@ export default async function LeaderboardPage() {
       </section> : board ? <Leaderboard key={account.id} board={board} user={account.id}/> :
         <p role="alert">Rankings are unavailable right now. <a href="/library/leaderboard">Try again</a></p>}
       <section className={s.rules}>
+        <Link href="/library/challenges" prefetch={false}>Weekly challenges</Link>
         <h2>How ranking works</h2>
         <p>Reading and listening count equally. Each day contributes up to 60 active minutes from your
           account. Guest and device-only activity stay separate.</p>

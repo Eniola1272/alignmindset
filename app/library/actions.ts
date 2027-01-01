@@ -7,6 +7,21 @@ import { readerCookie } from "@/lib/reader/access";
 import { readerSession } from "@/lib/reader/session";
 import { site } from "@/lib/site";
 import { validAlias } from "@/lib/reader/leaderboard";
+import { dayKey } from "@/lib/reader/activity";
+import { validTarget, weekStart } from "@/lib/reader/challenges";
+
+export async function changeChallenge(user: string, week: string, target: number | null) {
+  if (target !== null && !validTarget(target)) return "Choose a weekly challenge.";
+  if (week !== weekStart(dayKey(Date.now()))) return "A new week has started. Refresh to join.";
+  const account = await readerAccount();
+  if (!account || account.id !== user) return "Your account changed. Please sign in again.";
+  const table = account.db.from("reader_challenges");
+  const {error} = target === null
+    ? await table.delete().eq("user_id",account.id).eq("week",week)
+    : await table.upsert({user_id:account.id, week, target});
+  if (error) return "Could not update your challenge. Please try again.";
+  return null;
+}
 
 export async function updateParticipation(user:string, alias:string | null) {
   if (alias !== null && !validAlias(alias)) return "Choose a valid alias.";

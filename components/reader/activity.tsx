@@ -247,6 +247,7 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
       </div>
       <div className={s.foot}>
         <span>{device ? "Private to this browser" : "Private to your account"} · Lagos time</span>
+        <Link href="/library/challenges" prefetch={false}>Weekly challenges <ArrowRight size={16}/></Link>
         <Link href="/library">{days.length ? "Back to library" : "Start reading"} <ArrowRight size={16}/></Link>
       </div>
     </>}

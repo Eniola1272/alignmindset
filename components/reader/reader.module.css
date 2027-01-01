@@ -91,7 +91,8 @@
 .views button {width:42px; height:40px;}
 .views button[aria-pressed=true] {background:var(--green); color:#fff;}
 .filters {gap: 0 24px; flex-wrap:wrap; border-bottom: 1px solid var(--rule); margin: 12px 0 28px;}
-.shelf .discover {margin-bottom:20px;color:var(--green);font-size:14px;font-weight:600;}
+.shortcuts {display:flex;flex-wrap:wrap;gap:0 30px;margin-bottom:16px;}
+.shelf .discover {min-height:40px;color:var(--green);font-size:14px;font-weight:600;}
 .shelf .discover:hover {text-decoration:underline;}
 .item[data-kind=audio] .cover {aspect-ratio:1;}
 .description p svg {vertical-align:middle;}

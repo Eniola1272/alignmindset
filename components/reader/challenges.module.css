@@ -1,0 +1,64 @@
+.page {width:min(960px,89%);margin:auto;padding:46px 0 72px;}
+.row,.manage,.history>div,.manage span,.options span,.history b,.banner>span {
+  display:flex;align-items:center;gap:8px;
+}
+.row,.manage {flex-wrap:wrap;justify-content:space-between;}
+.row {margin-bottom:22px;}
+.row h1,.page section>h2,.options h2 {font:400 42px/1.12 Georgia,serif;margin:0;}
+.page section>h2,.options h2 {font-size:26px;}
+.row button,.manage button,.options button,.page .back {
+  min-height:42px;font-size:14px;font-weight:600;color:var(--green);
+}
+.page button:disabled {cursor:default;opacity:.6;}
+.row button:hover,.manage button:hover,.page .back:hover,.page .rules a {text-decoration:underline;}
+.banner {
+  padding:32px 4%;background:#103f36 url('/images/books/horizon.webp') center 50% / cover;
+  color:white;
+}
+.banner>span {font-size:14px;color:#ffda77;font-weight:600;}
+.page .banner>h2 {font-size:36px;margin:14px 0;color:white;}
+.banner>p {margin:10px 0;max-width:min(52%,360px);line-height:1.55;color:white;}
+.banner progress {display:block;width:min(48%,340px);height:8px;border:none;appearance:none;background:#ffffff40;}
+.banner progress::-webkit-progress-bar {background:#ffffff40;}
+.banner progress::-webkit-progress-value {background:#ffda77;}
+.banner progress::-moz-progress-bar {background:#ffda77;}
+.page .banner>a,.page .banner>button {
+  width:auto;background:#f8c759;color:var(--text);font-size:14px;font-weight:600;
+  padding:0 18px;min-height:44px;margin-top:10px;
+}
+.page .banner>button span {display:inline;}
+.manage {gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--rule);}
+.manage span,.options span {color:var(--quiet);font-size:14px;margin-right:auto;}
+.options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px;}
+.options>div {border:1px solid var(--rule);background:white;padding:24px;}
+.options>div[data-current=true] {border-color:var(--green);}
+.options p,.rules p {color:var(--quiet);font-size:14px;line-height:1.6;margin:8px 0 0;}
+.options span {margin-top:20px;}
+.options button {background:var(--green);color:white;width:100%;margin-top:18px;}
+.options button:enabled:hover {background:#216151;}
+.rules,.history {margin:34px 0;}
+.rules p {max-width:76ch;}
+.history>div {display:grid;grid-template-columns:2fr 1fr 1fr;font-size:14px;padding:16px 0;border-bottom:1px solid var(--rule);}
+.history>div>:last-child {justify-self:end;}
+.history b svg {color:#a47118;}
+@media(max-width:800px) {
+  .page {width:92%;padding:26px 0 60px;}
+  .row h1 {font-size:32px;}
+  .options {gap:10px;}
+  .options>div {padding:16px;}
+  .page .banner>h2 {font-size:28px;}
+}
+@media(max-width:680px) {
+  .row {margin-bottom:14px;}
+  .row h1 {font-size:28px;}
+  .banner {background-position:30% 50%;padding:22px 18px;}
+  .banner>p,.banner progress {max-width:78%;width:auto;font-size:14px;}
+  .options {grid-template-columns:1fr;margin-top:16px;}
+  .options>div {display:grid;grid-template-columns:1fr auto;gap:6px;}
+  .options span {margin:0;grid-row:1;grid-column:2;}
+  .options p,.options button {grid-column:1/-1;margin:0;}
+  .options button {margin-top:8px;}
+  .manage span {width:100%;}
+  .history>div {grid-template-columns:1fr auto;font-size:13px;}
+  .history>div>:last-child {grid-row:1/3;grid-column:2;}
+}
