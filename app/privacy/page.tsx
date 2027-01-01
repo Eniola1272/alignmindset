@@ -41,23 +41,24 @@ export default function PrivacyPage() {
         <section>
           <h2>Align Reader</h2>
           <p>
-            When you sign in, new PDFs sync to your private library by default.
+            When you sign in, new PDFs and EPUBs sync to your private library by default.
             We store the file, cover, book details, reading position and bookmarks
             in Supabase so you can read on your other devices. You can turn off
-            sync for new PDFs in Reader account on each device. Guest files stay
-            in your browser unless you choose to import them.
+            sync for new books in Reader account on each device. Guest files stay
+            in your browser unless you choose to import them. EPUB positions and
+            bookmarks include up to 32 characters of text to help restore your place.
           </p>
           <p>
-            Deleting a synced PDF removes the cloud copy and its saved position
+            Deleting a synced PDF or EPUB removes the cloud copy and its saved position
             and bookmarks. Separate local copies on other devices and guest
             copies remain until you remove them there.
           </p>
           <p>
             Readerboard stores your optional display name, daily goal and activity
-            privately in your account. For Align titles, audiobooks and synced PDFs, we record
-            active reading and listening time and page counts. Deleting a PDF
+            privately in your account. For Align titles, audiobooks and synced books, we record
+            active reading and listening time and page counts. Deleting a book
             leaves your activity totals and page credit history intact. Guest
-            activity and reading time for device-only PDFs stay in this browser.
+            activity and reading time for device-only books stay in this browser.
           </p>
           <p>
             If you join the weekly leaderboard, other signed-in readers can see

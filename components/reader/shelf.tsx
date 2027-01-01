@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { clearPosition, resume } from "@/lib/reader/sync";
-import { mergeShelf, pdfUrl } from "@/lib/reader/personal";
+import { mergeShelf, pdfUrl, personalFormat } from "@/lib/reader/personal";
 import type { ReaderProfile } from "@/lib/reader/positions";
 import { Account } from "./account";
 import { audiobook, audiobooks } from "@/lib/reader/audio";
@@ -89,14 +89,14 @@ export function Shelf({books, invalid, profile, login}: {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, [profile, router, busy, syncing]);
 
-  async function syncPdf(book: Book) {
+  async function syncBook(book: Book) {
     if (!profile) return;
     setSyncing(book.id);
     try {
-      const {uploadPdf} = await import("@/lib/reader/pdf");
-      await uploadPdf(book, profile.id);
+      const {uploadBook} = await import("@/lib/reader/pdf");
+      await uploadBook(book, profile.id);
       router.refresh();
-      showToast({title:"PDF synced", message:book.title, tone:"success"});
+      showToast({title:"Book synced", message:book.title, tone:"success"});
     } catch (error) {
       showToast({title:"Saved on this device", message:error instanceof Error ? error.message : "Retry sync from your shelf.", tone:"error"});
     } finally { setSyncing(""); }
@@ -105,16 +105,16 @@ export function Shelf({books, invalid, profile, login}: {
   async function add(input: File) {
     setBusy(true);
     try {
-      const { importPdf } = await import("@/lib/reader/pdf");
-      const book = await importPdf(input, profile?.id);
+      const { importBook } = await import("@/lib/reader/pdf");
+      const book = await importBook(input, profile?.id);
       if (profile?.pdfs?.some(b => b.id === book.id)) {
-        showToast({message:"This PDF is already in your cloud library.", tone:"info"});
+        showToast({message:"This book is already in your cloud library.", tone:"info"});
         return;
       }
       setItems(current => [book, ...current.filter(b => b.id !== book.id)]);
       setFilter("All");
       setQuery("");
-      if (profile && autoSync && profile.pdfs) await syncPdf(book);
+      if (profile && autoSync && profile.pdfs) await syncBook(book);
       else showToast({title: "Added to this device", message: book.title, tone: "success"});
     } catch (e) {
       showToast({title: "Could not add book", message: e instanceof Error ? e.message : "Check your browser storage.", tone: "error"});
@@ -182,7 +182,7 @@ export function Shelf({books, invalid, profile, login}: {
           <Link href="/library/leaderboard" prefetch={false}>Leaderboard</Link>
           <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
         </nav>
-        <input hidden type="file" accept=".pdf,application/pdf" ref={file} onChange={e => {
+        <input hidden type="file" accept=".pdf,application/pdf,.epub,application/epub+zip" ref={file} onChange={e => {
           const input = e.target.files?.[0];
           if (input) void add(input);
           e.target.value = "";
@@ -190,8 +190,8 @@ export function Shelf({books, invalid, profile, login}: {
         <div className={s.tools}>
           <Link className={s.mobileActivity} href="/library/activity" title="Reading activity"
             aria-label="Reading activity" prefetch={false}><ChartNoAxesColumn size={19}/></Link>
-          <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF to your private cloud library" : "Add a PDF to this device"} onClick={() => file.current?.click()}>
-            {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add PDF"}
+          <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF or EPUB to your private cloud library" : "Add a PDF or EPUB to this device"} onClick={() => file.current?.click()}>
+            {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add book"}
           </button>
           <Account profile={profile} login={login} books={importable} autoSync={autoSync} onSyncChange={enabled => {
             setAutoSync(enabled);
@@ -203,7 +203,7 @@ export function Shelf({books, invalid, profile, login}: {
     <div className={s.wrap}>
       {invalid && <p role="alert">This order link is invalid. Open the link from your purchase email or contact Align Mindset.</p>}
       {profile && !profile.positions && <p role="alert">Cloud sync is unavailable. Your progress will stay on this device until you reconnect.</p>}
-      {profile?.pdfs === null && <p role="alert">Your cloud PDFs are unavailable. New PDFs will stay on this device until you retry.</p>}
+      {profile?.pdfs === null && <p role="alert">Your cloud books are unavailable. New books will stay on this device until you retry.</p>}
       <section className={s.feature}>
         <div className={s.kicker}><Bookmark size={16} fill="currentColor"/>{pick.kind === "audio" ? "Continue listening" : recent ? "Continue reading" : pick.kind === "purchase" ? "Your book" : "Editor's pick"}</div>
         <h1>{pick.title}</h1>
@@ -247,13 +247,14 @@ export function Shelf({books, invalid, profile, login}: {
               <Cover book={book}/>
               <div className={s.description}>
                 <h3>{book.title}</h3>
-                <p>{book.kind === "audio" && <Headphones size={14}/>} {book.author}</p>
+                <p>{book.kind === "audio" && <Headphones size={14}/>} {book.author}
+                  {(book.kind==="cloud" || book.kind==="local") && " · "+personalFormat(book.id).toUpperCase()}</p>
                 <div className={s.meter}><progress max="100" value={state(book).percent}/>{state(book).percent}%</div>
               </div>
             </Link>
             {profile && book.kind === "local" &&
-              <button className={s.upload} disabled={!!syncing || busy} onClick={() => syncPdf(book)}>
-                <CloudUpload size={16}/>{syncing === book.id ? "Syncing..." : "Sync PDF"}
+              <button className={s.upload} disabled={!!syncing || busy} onClick={() => syncBook(book)}>
+                <CloudUpload size={16}/>{syncing === book.id ? "Syncing..." : "Sync "+personalFormat(book.id).toUpperCase()}
               </button>}
             {book.kind === "cloud" && <span className={s.synced} title="Synced across devices"><Cloud size={16}/>Synced</span>}
             {(book.kind === "local" || book.kind === "cloud" || (book.kind === "purchase" && !profile?.ownsPurchase)) &&
@@ -266,7 +267,7 @@ export function Shelf({books, invalid, profile, login}: {
             <button onClick={() => {setFilter("All");setQuery("");}}>Show all books</button>}
         </div>}
       </section>
-      <footer className={s.foot}>{profile?.pdfs && autoSync ? "Private PDF sync on · 50 MB per file · 500 MB per account" : "New PDFs are saved in this browser only."}
+      <footer className={s.foot}>{profile?.pdfs && autoSync ? "Private PDF & EPUB sync on · 50 MB per file · 500 MB per account" : "New PDFs and EPUBs are saved in this browser only."}
         <Link href="/library/leaderboard" prefetch={false}>Weekly leaderboard</Link>
         <Link href="/books">Bookstore <ArrowUpRight size={14}/></Link>
         <Link href="/">Align Mindset <ArrowUpRight size={14}/></Link>

@@ -13,7 +13,15 @@ export function mergeShelf(local: Book[], cloud: Book[], catalog: Book[]) {
 }
 
 export function personalId(id: unknown): id is string {
-  return typeof id === "string" && /^pdf-[a-f0-9]{64}$/.test(id);
+  return typeof id === "string" && /^(pdf|epub)-[a-f0-9]{64}$/.test(id);
+}
+
+export function personalFormat(id:string) {
+  return id.startsWith("epub-") ? "epub" : "pdf";
+}
+
+export function personalMime(id:string) {
+  return personalFormat(id) === "epub" ? "application/epub+zip" : "application/pdf";
 }
 
 export function validUpload(value: unknown) {
@@ -35,7 +43,11 @@ export function cloudBook(row: {book_id: string; title: string; author: string; 
     pages: row.pages, cover: pdfUrl(row.book_id, user, true) };
 }
 
-export async function pdfId(file: Blob) {
+export async function personalBookId(file: Blob, format: "pdf" | "epub") {
   const bytes = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return "pdf-" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+  return format+"-" + Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function pdfId(file: Blob) {
+  return personalBookId(file,"pdf");
 }

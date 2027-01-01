@@ -155,8 +155,8 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
     {failed ? <p role="alert">Activity is unavailable. <button className={s.retry} onClick={() => setRetry(retry+1)}>Try again</button></p>
     : !days || !focus || !stats ? <p role="status">Loading activity...</p>
     : <>
-      {user && <p className={s.scope}>{device ? "Device-only PDFs and earlier PDF activity in this browser." :
-        "Align titles, audiobooks and synced PDFs across your devices."}</p>}
+      {user && <p className={s.scope}>{device ? "Device-only books and earlier PDF activity in this browser." :
+        "Align titles, audiobooks and synced PDFs and EPUBs across your devices."}</p>}
       {initial ? <div className={s.goal}>
         <div className={s.ring} role="progressbar" aria-label="Daily goal"
           aria-valuenow={Math.min(100, Math.floor(stats.seconds * 100 / (settings.daily_minutes * 60)))}>
@@ -223,7 +223,7 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
           </dl>
           <details>
             <summary>How points work</summary>
-            <p>Earn 1 point per new page after {pageMinimum} active seconds. Each essay or audiobook track counts as one page. Read or listen for {dailyMinimum} seconds in a day to earn 5 more points and extend your streak.</p>
+            <p>Earn 1 point per new page after {pageMinimum} active seconds. Each essay, EPUB section or audiobook track counts as one page. Read or listen for {dailyMinimum} seconds in a day to earn 5 more points and extend your streak.</p>
             <p>Days reset at midnight in Lagos. Rereading adds time, not extra page points.</p>
           </details>
         </aside>

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { readerAccount } from "@/lib/reader/account";
-import { pdfBucket, personalId, validUpload } from "@/lib/reader/personal";
+import { pdfBucket, personalFormat, personalId, personalMime, validUpload } from "@/lib/reader/personal";
 import { createSupabaseServerClient } from "@/lib/supabase";
 
 type Context = { params: Promise<{id: string}> };
@@ -14,7 +14,7 @@ async function access(request: NextRequest, context: Context) {
   const db = createSupabaseServerClient();
   if (!db) return null;
   const user = account.id;
-  return {id, user, db, path: user + "/" + id + ".pdf", bucket: db.storage.from(pdfBucket)};
+  return {id, user, db, path: user + "/" + id + "." + personalFormat(id), bucket: db.storage.from(pdfBucket)};
 }
 
 export async function GET(request: NextRequest, context: Context) {
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (input?.action !== "finish") return new Response(null, {status:400});
   const {data} = await bucket.info(path);
   const size = data?.size ?? data?.metadata?.size;
-  if (!size || (data?.contentType ?? data?.metadata?.mimetype) !== "application/pdf") {
+  if (!size || (data?.contentType ?? data?.metadata?.mimetype) !== personalMime(id)) {
     return new Response(null, {status:409});
   }
   const result = await table.update({ready:true}).eq("user_id",user).eq("book_id",id)

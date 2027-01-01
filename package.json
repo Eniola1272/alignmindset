@@ -10,8 +10,11 @@
     "test": "tsx --test tests/**/*.test.ts"
   },
   "dependencies": {
+    "@prose-reader/archive-reader": "^53.0.0",
+    "@prose-reader/cfi": "^53.0.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.45.4",
+    "@zip.js/zip.js": "^2.34.0",
     "docx": "^9.10.0",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^0.468.0",

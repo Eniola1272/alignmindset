@@ -103,7 +103,7 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
       <section className={s.rules}>
         <h2>What counts?</h2>
         <p>Only the weekly total matters. Read or listen on any day, with no daily cap.
-          We count time saved to your account since Monday, excluding guest sessions and device-only PDFs.
+          We count time saved to your account since Monday, excluding guest sessions and device-only books.
           A new challenge week starts every Monday at midnight in Lagos.</p>
         <p>Other readers see only how many people joined each target. Your progress is private.
           Joining a challenge won&apos;t put you on the <Link href="/library/leaderboard">leaderboard</Link>.</p>

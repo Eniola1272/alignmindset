@@ -52,7 +52,7 @@ export function Account({profile, login, books, autoSync, onSyncChange, clubInvi
     try {
       const {localBooks} = await import("@/lib/reader/pdf");
       const titles = await localBooks();
-      if (!titles.length) setError("No guest PDFs found in this browser.");
+      if (!titles.length) setError("No guest PDFs or EPUBs found in this browser.");
       else setGuestPdfs(titles);
     } catch { setError("Could not read the guest shelf."); }
     finally { setBusy(""); }
@@ -62,11 +62,11 @@ export function Account({profile, login, books, autoSync, onSyncChange, clubInvi
     if (!profile || !confirm(`Sync "${book.title}" to ${profile.email}? The guest copy will remain on this device.`)) return;
     setBusy(book.id);
     try {
-      const {uploadPdf} = await import("@/lib/reader/pdf");
-      await uploadPdf(book, profile.id, true);
+      const {uploadBook} = await import("@/lib/reader/pdf");
+      await uploadBook(book, profile.id, true);
       window.location.replace("/library");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not sync this PDF.");
+      setError(e instanceof Error ? e.message : "Could not sync this book.");
       setBusy("");
     }
   }
@@ -123,13 +123,13 @@ export function Account({profile, login, books, autoSync, onSyncChange, clubInvi
             {profile.positions ? "Reading progress sync enabled" : "Cloud sync unavailable"}</p>
           {profile.pdfs && onSyncChange && <label className={s.autoSync}>
             <input type="checkbox" checked={autoSync} onChange={e => onSyncChange(e.target.checked)}/>
-            Sync new PDFs across devices
+            Sync new PDFs and EPUBs across devices
           </label>}
           {profile.pdfs && (guestPdfs.length ? guestPdfs.map(book =>
             <button key={book.id} className={s.secondary} disabled={!!busy} onClick={() => copyGuest(book)}>
               {busy === book.id ? "Syncing..." : "Sync: " + book.title}
             </button>) :
-            <button className={s.secondary} disabled={!!busy} onClick={showGuestPdfs}>Import guest PDFs</button>)}
+            <button className={s.secondary} disabled={!!busy} onClick={showGuestPdfs}>Import guest PDFs and EPUBs</button>)}
           {imports.length > 0 && <>
             <p>Keep your guest progress and bookmarks for {imports.length} more {imports.length === 1 ? "title" : "titles"} in this account?</p>
             <button className={s.primary} disabled={!!busy} onClick={() => run("import")}>

@@ -221,6 +221,8 @@
 .paper small {font: 14px var(--sans); color:var(--quiet);}
 .paper h1 {font:400 2em/1.1 Georgia,serif; font-size:min(2em, 4rem); margin:12px 0 28px; color:inherit;}
 .paper p {margin:0 0 1.2em;}
+.paper h2 {font:400 1.4em/1.25 Georgia,serif;color:inherit;margin:0.6em 0 1em;}
+.illustration {display:block;max-width:100%;max-height:65dvh;object-fit:contain;margin:18px auto;}
 .paper span {cursor:text;}
 .paper span[data-active=true] {background:var(--highlight);}
 .paper canvas {display:block; width:100%; margin:16px 0;}
@@ -239,7 +241,12 @@
 .panel select {display:block; width:100%; margin-top:8px; padding:10px; border:1px solid var(--rule);}
 .options {justify-content:space-between;}
 .options button {flex:1; border:1px solid var(--rule);}
-.panel .mark {justify-content:flex-start;}
+.panel .mark,.contents button {justify-content:flex-start;text-align:left;overflow-wrap:anywhere;}
+.panel .mark svg {flex-shrink:0;}
+.contents button {display:flex;width:100%;padding:10px 8px;border-bottom:1px solid var(--rule);}
+.contents span {min-width:26px;color:var(--quiet);font-size:13px;}
+.contents button[aria-current] {background:var(--highlight);font-weight:600;}
+.contents {max-height:65dvh;overflow:auto;overscroll-behavior:contain;}
 @media(max-width:600px) {
   .readerBar span {display:none;}
   .readerBar, .readerBar div, .player {gap:2px;}

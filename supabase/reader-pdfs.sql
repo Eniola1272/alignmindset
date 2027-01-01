@@ -1,13 +1,13 @@
 -- Run after reader.sql. No public object policies or client-side write grants.
 begin;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('reader-pdfs', 'reader-pdfs', false, 52428800, array['application/pdf'])
+values ('reader-pdfs', 'reader-pdfs', false, 52428800, array['application/pdf','application/epub+zip'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
 create table if not exists public.reader_pdfs (
   user_id uuid not null references auth.users(id) on delete cascade,
-  book_id text not null check (book_id ~ '^pdf-[0-9a-f]{64}$'),
+  book_id text not null check (book_id ~ '^(pdf|epub)-[0-9a-f]{64}$'),
   title text not null check (length(title) between 1 and 300),
   author text not null check (length(author) between 1 and 200),
   pages integer not null check (pages > 0),

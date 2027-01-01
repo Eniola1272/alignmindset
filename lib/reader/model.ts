@@ -10,7 +10,8 @@ export type Book = {
   syncedId?: string;
 };
 
-export type Place = { page: number; sentence: number };
+export type Anchor = { cfi: string; quote: string };
+export type Place = { page: number; sentence: number; anchor?: Anchor };
 export type RecordState = Place & {
   onShelf?: boolean;
   percent: number;
@@ -49,7 +50,9 @@ export function sentences(text: string) {
 
 export function validRecord(value: unknown): value is RecordState {
   const validPlace = (p: Place) => p && Number.isSafeInteger(p.page) && p.page >= 0 &&
-    Number.isSafeInteger(p.sentence) && p.sentence >= 0;
+    Number.isSafeInteger(p.sentence) && p.sentence >= 0 &&
+    (p.anchor === undefined || (typeof p.anchor?.cfi === "string" && p.anchor.cfi.length <= 512 &&
+      typeof p.anchor.quote === "string" && p.anchor.quote.length <= 32));
   const r = value as RecordState;
   return !!r && (r.onShelf === undefined || typeof r.onShelf === "boolean") &&
     validPlace(r) && Number.isInteger(r.percent) && r.percent >= 0 && r.percent <= 100 &&

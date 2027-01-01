@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { get, set, entries, del, createStore } from "idb-keyval";
 import { readState, type Book } from "./model";
-import { pdfBucket, pdfId, pdfMaxBytes, pdfUrl } from "./personal";
+import { pdfBucket, pdfId, pdfMaxBytes, pdfUrl, personalBookId, personalFormat, personalMime } from "./personal";
 import { localId } from "./sync";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -58,10 +58,24 @@ export async function renderPage(doc: PDFDocumentProxy, number: number, width: n
   return canvas;
 }
 
-export async function importPdf(file: File, user?: string) {
+export async function importBook(file: File, user?: string) {
   const {store, files} = stores(user);
-  if (!file.size || file.size > pdfMaxBytes || !/\.pdf$/i.test(file.name)) {
-    throw new Error("Select a PDF of up to 50 MB.");
+  if (!file.size || file.size > pdfMaxBytes || !/\.(pdf|epub)$/i.test(file.name)) {
+    throw new Error("Select a PDF or EPUB of up to 50 MB.");
+  }
+  if (/\.epub$/i.test(file.name)) {
+    const {openEpub} = await import("./epub");
+    const epub = await openEpub(file);
+    try {
+      const id = await personalBookId(file,"epub");
+      const book:Book = {
+        id,kind:"local",pages:epub.sections.length,cover:await epub.cover(),
+        title:epub.title || file.name.slice(0,-5) || "Untitled",author:epub.author || "Personal EPUB"
+      };
+      await set("blob:"+id,file,files);
+      await set(id,book,store);
+      return book;
+    } finally { await epub.close(); }
   }
   const doc = await openPdf(file);
   try {
@@ -81,11 +95,11 @@ export async function importPdf(file: File, user?: string) {
   }
 }
 
-export async function uploadPdf(book: Book, user: string, guest = false) {
+export async function uploadBook(book: Book, user: string, guest = false) {
   const owner = guest ? undefined : user;
   const file = await get<Blob>("blob:" + book.id, stores(owner).files);
-  if (!file || !book.cover) throw new Error("This PDF is missing. Add the original file again.");
-  const id = await pdfId(file);
+  if (!file || !book.cover) throw new Error("This book is missing. Add the original file again.");
+  const id = await personalBookId(file,personalFormat(book.id));
   const url = pdfUrl(id, user);
   const headers = {"Content-Type":"application/json"};
   let cover = book.cover;
@@ -106,7 +120,7 @@ export async function uploadPdf(book: Book, user: string, guest = false) {
       author:book.author.slice(0,200), cover
     }})
   });
-  if (prepare.status === 413) throw new Error("Cloud storage is full. Remove a synced PDF and try again.");
+  if (prepare.status === 413) throw new Error("Cloud storage is full. Remove a synced book and try again.");
   if (!prepare.ok) throw new Error("Cloud sync is unavailable. Try again from this device.");
   const prepared = await prepare.json();
   if (!prepared.ready) {
@@ -114,7 +128,7 @@ export async function uploadPdf(book: Book, user: string, guest = false) {
       const client = createSupabaseBrowserClient();
       if (!client) throw new Error("Cloud storage is unavailable.");
       const {error} = await client.storage.from(pdfBucket).uploadToSignedUrl(
-        prepared.path, prepared.token, file.slice(0, file.size, "application/pdf"), {cacheControl:"0"}
+        prepared.path, prepared.token, file.slice(0, file.size, personalMime(id)), {cacheControl:"0"}
       );
       if (error) throw new Error("Upload interrupted. Retry sync from your shelf.");
     }
@@ -127,7 +141,7 @@ export async function uploadPdf(book: Book, user: string, guest = false) {
     const save = {position, revision:crypto.randomUUID(), base:null};
     const result = await fetch("/library/positions", {method:"POST", headers,
       body:JSON.stringify({user, book:id, save})});
-    if (!result.ok && result.status !== 409) throw new Error("PDF uploaded. Retry to sync your position.");
+    if (!result.ok && result.status !== 409) throw new Error("Book uploaded. Retry to sync your position.");
   }
   if (!guest && book.id !== id) {
     await set(book.id, {...book, syncedId:id}, stores(user).store);
@@ -135,25 +149,33 @@ export async function uploadPdf(book: Book, user: string, guest = false) {
   return id;
 }
 
-export async function loadPdf(id: string, initial?: Book, user?: string) {
+async function openPersonal(book:Book,file:Blob) {
+  if (personalFormat(book.id)==="epub") {
+    const {openEpub} = await import("./epub");
+    const epub = await openEpub(file);
+    return {book:{...book,pages:epub.sections.length},epub};
+  }
+  const doc = await openPdf(file);
+  return {book:{...book,pages:doc.numPages},doc};
+}
+
+export async function loadBook(id: string, initial?: Book, user?: string) {
   if (initial?.kind === "cloud" && user) {
     const cached = await get<Blob>("blob:" + id, stores(user).files).catch(() => null);
-    if (cached && await pdfId(cached) === id) {
-      const doc = await openPdf(cached);
-      return {book:{...initial, pages:doc.numPages}, doc};
+    if (cached && await personalBookId(cached,personalFormat(id)) === id) {
+      return openPersonal(initial,cached);
     }
     const response = await fetch(pdfUrl(id, user), {cache:"no-store"});
-    if (!response.ok) throw new Error("This PDF is unavailable. Reopen your library and check your account.");
+    if (!response.ok) throw new Error("This book is unavailable. Reopen your library and check your account.");
     if (!response.headers.get("content-type")?.includes("application/json")) {
       throw new Error("Could not open your cloud copy. Reopen your library and try again.");
     }
     const {url} = await response.json();
     const download = await fetch(url, {cache:"no-store", referrerPolicy:"no-referrer"});
-    if (!download.ok) throw new Error("Could not download this PDF. Please try again.");
+    if (!download.ok) throw new Error("Could not download this book. Please try again.");
     const file = await download.blob();
-    if (await pdfId(file) !== id) throw new Error("This file does not match your PDF. Try adding it again.");
-    const doc = await openPdf(file);
-    return {book:{...initial, pages:doc.numPages}, doc};
+    if (await personalBookId(file,personalFormat(id)) !== id) throw new Error("This file does not match your book. Try adding it again.");
+    return openPersonal(initial,file);
   }
   if (initial?.kind === "purchase") {
     const response = await fetch("/library/file", {cache: "no-store"});
@@ -165,6 +187,6 @@ export async function loadPdf(id: string, initial?: Book, user?: string) {
   const {store, files} = stores(user);
   const book = await get<Book>(id, store);
   const file = await get<Blob>("blob:" + id, files);
-  if (!file || !book) throw new Error("This PDF is not on this device. Add it again from your library.");
-  return { book, doc: await openPdf(file) };
+  if (!file || !book) throw new Error("This book is not on this device. Add it again from your library.");
+  return openPersonal(book,file);
 }

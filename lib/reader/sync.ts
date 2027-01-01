@@ -17,7 +17,7 @@ function queued(id: string, user: string): Pending | null {
 }
 
 export function resume(id: string, profile: ReaderProfile | null) {
-  if (!profile || (id.startsWith("pdf-") && !profile.pdfs?.some(b => b.id === id))) {
+  if (!profile || (/^(pdf|epub)-/.test(id) && !profile.pdfs?.some(b => b.id === id))) {
     return readState(localId(id, profile?.id));
   }
   const remote = profile.positions?.[id];
