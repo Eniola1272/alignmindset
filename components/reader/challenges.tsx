@@ -117,6 +117,9 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
         {item.minutes >= item.target ? <b><Medal size={17}/>Completed</b> : <span>Ended</span>}
       </div>)}
     </section>}
-    <Link className={s.back} href="/library">My library <ArrowRight size={16}/></Link>
+    <div className={s.row}>
+      <Link className={s.back} href="/library">My library <ArrowRight size={16}/></Link>
+      <Link className={s.back} href="/library/clubs" prefetch={false}><Users size={16}/> Friends &amp; clubs</Link>
+    </div>
   </div>;
 }

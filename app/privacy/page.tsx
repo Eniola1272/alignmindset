@@ -74,6 +74,19 @@ export default function PrivacyPage() {
             deleting reading time or previous results.
           </p>
           <p>
+            Friends and private clubs are optional. We store your memberships
+            and the alias you choose for each group. Members see these aliases
+            and weekly minutes up to the shared goal, including time recorded
+            since Monday. They do not see your books or email. Sharing continues
+            each week until you leave, are removed or the group is deleted.
+          </p>
+          <p>
+            Anyone with an active invitation link can sign in, preview the
+            host alias, group name and goal, and join. Links expire after seven
+            days or when used or revoked. During sign-in, we use a cookie for
+            up to one hour to return you to the invitation.
+          </p>
+          <p>
             We save audiobook shelf choices, timestamps and bookmarks in your
             account or, for guests, in this browser. When you play a recording,
             your browser requests audio directly from Internet Archive, which

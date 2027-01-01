@@ -12,12 +12,13 @@ import s from "./reader.module.css";
 type Props = {
   profile: ReaderProfile | null;
   login?: string;
+  clubInvite?: string;
   books: Book[];
   autoSync?: boolean;
   onSyncChange?: (enabled: boolean) => void;
 };
 
-export function Account({profile, login, books, autoSync, onSyncChange}: Props) {
+export function Account({profile, login, books, autoSync, onSyncChange, clubInvite}: Props) {
   const modal = useRef<HTMLDialogElement>(null);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -92,7 +93,7 @@ export function Account({profile, login, books, autoSync, onSyncChange}: Props) 
         window.location.replace("/library");
         return;
       }
-      const result = await signInReader(action, email);
+      const result = await signInReader(action, email, clubInvite);
       if (result.error) setError(result.error);
       else if (result.url) {
         window.location.assign(result.url);
