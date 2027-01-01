@@ -67,6 +67,13 @@ export default function PrivacyPage() {
             removes your listing without deleting your private activity.
           </p>
           <p>
+            Weekly challenges are separate from the leaderboard. We save the
+            weeks you join and your chosen targets so you can review your
+            results. Other signed-in readers see only the number of readers
+            who joined each target. Leaving removes your current entry without
+            deleting reading time or previous results.
+          </p>
+          <p>
             We save audiobook shelf choices, timestamps and bookmarks in your
             account or, for guests, in this browser. When you play a recording,
             your browser requests audio directly from Internet Archive, which

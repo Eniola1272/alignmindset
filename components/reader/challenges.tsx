@@ -57,7 +57,7 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
   return <div className={s.page}>
     <div className={s.row}>
       <h1>Weekly challenges</h1>
-      <button title="Refresh challenges" disabled={busy} onClick={()=>start(()=>router.refresh())}>
+      <button title="Refresh challenges" aria-label="Refresh challenges" disabled={busy} onClick={()=>start(()=>router.refresh())}>
         <RefreshCw size={15}/>Refresh
       </button>
     </div>
@@ -71,7 +71,8 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
           <Link href="/library">{complete ? "Back to library" : "Keep reading"} <ArrowRight size={16}/></Link>
         </> : <>
           <h2>Pick your pace</h2>
-          <p>{user ? "You have "+minutes+" min this week. They count toward any target you choose." :
+          <p>{user ? minutes ? "Your "+minutes+" min this week count toward any target you choose." :
+            "Read or listen at your own pace. Every minute counts." :
             "Sign in to join a challenge and track your reading and listening across devices."}</p>
           {!user && <Account profile={null} books={[]}/>}
         </>}
@@ -101,9 +102,9 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
       </section>}
       <section className={s.rules}>
         <h2>What counts?</h2>
-        <p>All active reading and listening saved to your account since Monday count, with no daily cap.
-          Guest sessions and device-only PDFs don&apos;t count. Each challenge ends at midnight on Sunday
-          in Lagos. Choose a fresh target next week.</p>
+        <p>Only the weekly total matters. Read or listen on any day, with no daily cap.
+          We count time saved to your account since Monday, excluding guest sessions and device-only PDFs.
+          A new challenge week starts every Monday at midnight in Lagos.</p>
         <p>Other readers see only how many people joined each target. Your progress is private.
           Joining a challenge won&apos;t put you on the <Link href="/library/leaderboard">leaderboard</Link>.</p>
       </section>

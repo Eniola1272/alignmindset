@@ -70,18 +70,27 @@ Apply [reader-leaderboard.sql](../supabase/reader-leaderboard.sql) after reader-
 - A minute earns a place. Ties share rank. Show 25 entries, breaking display ties by alias, plus the viewer's own result even outside the first 25. The database returns aliases, ranks, minutes and a self flag, not account identifiers, reading lists or daily details.
 - Run [the SQL checks](../tests/reader-leaderboard.sql) only in a disposable database. In staging check two accounts, private defaults, duplicate aliases, renaming, leaving and refreshing on the other device. Verify the Monday rollover and that listening continues when opening the board.
 
+## Readerboard phase 5: weekly challenges
+
+Run [reader-challenges.sql](../supabase/reader-challenges.sql) once after [reader-activity.sql](../supabase/reader-activity.sql), then deploy. No new keys or leaderboard membership required. Open **Library > Weekly challenges** at /library/challenges.
+
+- Signed-in readers choose one target (60, 120 or 210 minutes) per Monday-to-Sunday week in Lagos. The suggested pace is optional. A new week requires joining again. Changing targets preserves time. Leaving removes only the current week's entry.
+- All account reading and listening seconds since Monday count, including time before joining. Round down once to whole minutes. Unlike leaderboard scores, challenge totals have no daily cap. Guest activity and device-only PDFs do not count.
+- Participants see only their own minutes and results for the last four weeks they joined, plus aggregate participant counts per current target. No names, book details or individual results are shared with others. The page refreshes every minute while visible and on focus.
+- Run [challenge SQL checks](../tests/reader-challenges.sql) only in a disposable database. In staging join midway through a week, listen on another device, refresh, switch targets and leave. Check that previous weeks stay intact, challenge membership never enrolls a reader in the leaderboard, and no one else can change their target.
+
 ## Open Library: curated audiobooks
 
 Open **Library > Discover** at /library/discover. The initial English collection contains 60 LibriVox editions in seven collections. Search title, author or narrator, filter by length and browse featured picks. The 49 matching text links open Project Gutenberg book pages, not a synchronised transcript or an in-app EPUB. Audio streams directly from Internet Archive on demand; we store the covers and manifest, not the recordings. No BookTapes service, YouTube API, new database tables or API keys are needed.
 
-- Use Add to shelf to save without playing. Starting playback also saves the book. Removing a title from the shelf retains its position and bookmarks. The mini-player stays active on Discover, My library, Activity and Leaderboard. Opening a different book or leaving the library stops playback. The sleep timer is per session; suspended browsers can delay it.
+- Use Add to shelf to save without playing. Starting playback also saves the book. Removing a title from the shelf retains its position and bookmarks. The mini-player stays active on Discover, My library, Activity, Leaderboard and Challenges. Opening a different book or leaving the library stops playback. The sleep timer is per session; suspended browsers can delay it.
 - The existing reader_positions protocol uses lv-<recording ID>, onShelf, a zero-based track index (page) and whole seconds (sentence). Percentages use track lengths, not chapter count. Only the last ended event marks completion. Guest state stays local. Signed-in sync needs reader.sql; account listening activity needs reader-activity.sql. Only active foreground playback counts toward goals. Each distinct track counts as one source page for credit, not one point per seek.
 - To refresh, review the pinned IDs and titles in scripts/audiobooks.mjs, run node scripts/audiobooks.mjs from the repository root on Node 24, inspect diffs and run tests. Keep recordings stable; changing chapter order requires migrating positions. Data comes from the [LibriVox API](https://librivox.org/api/info); use [canonical links](https://www.gutenberg.org/policy/linking.html) for Project Gutenberg. Credit narrators and check the [US public-domain scope](https://librivox.org/pages/public-domain/), local recording, translation and artwork rights, and hosting terms before launch in each market.
 - Release checks: sample playback on iOS and Android, throttled connections and broken links. Test saved vs removed books, device conflicts, background interruption, long chapters and source availability. No offline copy, guaranteed background playback or account-independent sync.
 
 ## Remaining roadmap
 
-**Next: community challenges.** Start with an optional weekly reading target, then invite-only friends and clubs. Keep each invitation and opt-in separate from leaderboard membership.
+**Next: friends and clubs.** Add invite-only reading groups and shared challenges. Keep each invitation and opt-in separate from leaderboard membership.
 
 **Long-form reading.** Support reflowable EPUB 3 using a maintained, license-reviewed renderer with scripting disabled and external requests blocked. Anchor by EPUB CFI plus a quote fallback. Add table of contents, full-text search, highlights and notes export. Test complex PDFs for reading order; offer publisher-corrected narration text, opt-in OCR for scans. Add a TTS sleep timer, pronunciation overrides and an optional "one thing I'll try" note going into the existing 90-day plan only with consent.
 
