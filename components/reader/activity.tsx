@@ -156,7 +156,7 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
     : !days || !focus || !stats ? <p role="status">Loading activity...</p>
     : <>
       {user && <p className={s.scope}>{device ? "Device-only PDFs and earlier PDF activity in this browser." :
-        "Align titles and synced PDFs across your devices."}</p>}
+        "Align titles, audiobooks and synced PDFs across your devices."}</p>}
       {initial ? <div className={s.goal}>
         <div className={s.ring} role="progressbar" aria-label="Daily goal"
           aria-valuenow={Math.min(100, Math.floor(stats.seconds * 100 / (settings.daily_minutes * 60)))}>
@@ -223,7 +223,7 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
           </dl>
           <details>
             <summary>How points work</summary>
-            <p>Earn 1 point per new page after {pageMinimum} active seconds. Each essay counts as one page. Read or listen for {dailyMinimum} seconds in a day to earn 5 more points and extend your streak.</p>
+            <p>Earn 1 point per new page after {pageMinimum} active seconds. Each essay or audiobook track counts as one page. Read or listen for {dailyMinimum} seconds in a day to earn 5 more points and extend your streak.</p>
             <p>Days reset at midnight in Lagos. Rereading adds time, not extra page points.</p>
           </details>
         </aside>

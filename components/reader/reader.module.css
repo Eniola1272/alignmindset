@@ -90,7 +90,11 @@
 .search:focus-within {border-color:var(--green);}
 .views button {width:42px; height:40px;}
 .views button[aria-pressed=true] {background:var(--green); color:#fff;}
-.filters {gap: 28px; border-bottom: 1px solid var(--rule); margin: 12px 0 28px;}
+.filters {gap: 0 24px; flex-wrap:wrap; border-bottom: 1px solid var(--rule); margin: 12px 0 28px;}
+.shelf .discover {margin-bottom:20px;color:var(--green);font-size:14px;font-weight:600;}
+.shelf .discover:hover {text-decoration:underline;}
+.item[data-kind=audio] .cover {aspect-ratio:1;}
+.description p svg {vertical-align:middle;}
 .filters button {min-height: 46px; font-weight: 500; font-size: 14px; color: var(--quiet); border-bottom: 2px solid transparent; margin-bottom:-1px;}
 .filters button[aria-pressed=true], .filters button:hover {border-color:#b68125; color:var(--green);}
 .grid {display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 36px 3.15%;}
@@ -177,7 +181,7 @@
   .feature p {max-width:70%;font-size:13px;}
   .actions {gap:9px;}
   .actions a {padding:0 12px; font-size:13px; background:#0b3c31c9;}
-  .filters {justify-content:space-between; gap:4px;}
+  .filters {gap:0 12px;}
   .filters button {font-size:13px;}
   .nav .wrap {gap:9px;white-space:nowrap;}
   .nav nav {font-size:12px;}

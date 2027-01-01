@@ -6,12 +6,13 @@ export type Book = {
   cover?: string;
   paragraphs?: string[];
   pages: number;
-  kind: "essay" | "purchase" | "local" | "cloud";
+  kind: "essay" | "purchase" | "local" | "cloud" | "audio";
   syncedId?: string;
 };
 
 export type Place = { page: number; sentence: number };
 export type RecordState = Place & {
+  onShelf?: boolean;
   percent: number;
   updated: number;
   marks: Place[];
@@ -50,7 +51,8 @@ export function validRecord(value: unknown): value is RecordState {
   const validPlace = (p: Place) => p && Number.isSafeInteger(p.page) && p.page >= 0 &&
     Number.isSafeInteger(p.sentence) && p.sentence >= 0;
   const r = value as RecordState;
-  return !!r && validPlace(r) && Number.isInteger(r.percent) && r.percent >= 0 && r.percent <= 100 &&
+  return !!r && (r.onShelf === undefined || typeof r.onShelf === "boolean") &&
+    validPlace(r) && Number.isInteger(r.percent) && r.percent >= 0 && r.percent <= 100 &&
     Number.isSafeInteger(r.updated) && r.updated >= 0 && Array.isArray(r.marks) &&
     r.marks.length <= 1000 && r.marks.every(validPlace);
 }

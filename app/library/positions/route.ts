@@ -3,6 +3,7 @@ import { readerAccount } from "@/lib/reader/account";
 import { catalog } from "@/lib/reader/catalog";
 import { validSave, type Pending } from "@/lib/reader/positions";
 import { personalId } from "@/lib/reader/personal";
+import { audiobook } from "@/lib/reader/audio";
 
 export async function POST(request: NextRequest) {
   if (request.headers.get("content-type") !== "application/json") return new Response(null, {status: 415});
@@ -15,7 +16,12 @@ export async function POST(request: NextRequest) {
   }
   const { position, revision, base }: Pending = body.save;
   const { db, id } = account;
-  if (personalId(body.book)) {
+  const audio = audiobook(body.book);
+  if (audio) {
+    if ([position,...position.marks].some(p => p.page >= audio.pages || p.sentence > audio.duration)) {
+      return new Response(null, {status:400});
+    }
+  } else if (personalId(body.book)) {
     const {data: pdf} = await db.from("reader_pdfs").select("pages")
       .eq("user_id",id).eq("book_id",body.book).eq("ready",true).maybeSingle();
     if (!pdf) return new Response(null, {status:404});

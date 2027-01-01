@@ -70,7 +70,7 @@ export function useActivity({book, user, cloud, page, playing, blocked, finished
       const mode = activeMode({
         visible: document.visibilityState === "visible" && document.hasFocus(),
         playing: state.playing,
-        speaking: speaking.current && !window.speechSynthesis?.paused,
+        speaking: speaking.current && (book.startsWith("lv-") || !window.speechSynthesis?.paused),
         idleMs: current - touch.current,
         blocked: state.blocked || state.finished
       });

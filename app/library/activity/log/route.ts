@@ -8,6 +8,7 @@ import { readerAccount } from "@/lib/reader/account";
 import { validBatch } from "@/lib/reader/activity";
 import { catalog } from "@/lib/reader/catalog";
 import { personalId } from "@/lib/reader/personal";
+import { audiobook } from "@/lib/reader/audio";
 
 // Cache only edition metadata. The client cannot choose its own page limit or edition.
 const paidEdition = unstable_cache(async () => {
@@ -31,6 +32,13 @@ export async function POST(request: NextRequest) {
   const book = catalog(true).find(item => item.id === body.book);
   let edition = body.book + ":1";
   let pages = book?.pages;
+  const audio = audiobook(body.book);
+  if (audio) {
+    if (!body.samples.every((sample: {mode:string}) => sample.mode === "listening")) {
+      return new Response(null, {status:400});
+    }
+    pages = audio.pages;
+  }
   if (personalId(body.book)) {
     const {data, error} = await account.db.from("reader_pdfs").select("pages")
       .eq("user_id", account.id).eq("book_id", body.book).eq("ready", true).maybeSingle();

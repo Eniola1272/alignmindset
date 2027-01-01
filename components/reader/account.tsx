@@ -29,7 +29,11 @@ export function Account({profile, login, books, autoSync, onSyncChange}: Props) 
 
   useEffect(() => {
     if (profile?.positions) {
-      setImports(books.filter(b => readState(b.id).updated && !resume(b.id, profile).updated));
+      setImports(books.filter(b => {
+        const guest = readState(b.id);
+        const account = resume(b.id,profile);
+        return (guest.updated || guest.onShelf) && !account.updated && account.onShelf === undefined;
+      }));
     }
     const params = new URLSearchParams(location.search);
     if (!login || !params.has("login")) return;

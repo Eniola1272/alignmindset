@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Headphones, LayoutGrid, List, Plus, Search, Trash2, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { clearPosition, resume } from "@/lib/reader/sync";
 import { mergeShelf, pdfUrl } from "@/lib/reader/personal";
 import type { ReaderProfile } from "@/lib/reader/positions";
 import { Account } from "./account";
+import { audiobook, audiobooks } from "@/lib/reader/audio";
+import { useCurrentAudio } from "./audio-session";
 import { useToast } from "@/components/toast-provider";
 import s from "./reader.module.css";
 
@@ -25,13 +27,15 @@ function Cover({ book }: { book: Book }) {
   );
 }
 
-const filters = ["All", "Reading", "Finished", "Bookmarked"] as const;
+const filters = ["All", "Reading", "Audiobooks", "Finished", "Bookmarked"] as const;
 
 export function Shelf({books, invalid, profile, login}: {
   books: Book[]; invalid: boolean; profile: ReaderProfile | null; login?: string
 }) {
   const router = useRouter();
+  const current = useCurrentAudio();
   const [items, setItems] = useState(() => mergeShelf([], profile?.pdfs ?? [], books));
+  const importable = useMemo(() => [...books,...audiobooks],[books]);
   const [records, setRecords] = useState<Record<string, RecordState>>({});
   const [filter, setFilter] = useState<typeof filters[number]>("All");
   const [query, setQuery] = useState("");
@@ -45,12 +49,16 @@ export function Shelf({books, invalid, profile, login}: {
   useEffect(() => {
     let live = true;
     async function refresh() {
+      const audio = audiobooks.filter(b => resume(b.id,profile).onShelf);
+      const base = [...audio,...books];
+      const records = Object.fromEntries([...base,...(profile?.pdfs ?? [])].map(book => [book.id,resume(book.id,profile)]));
+      setItems(mergeShelf([], profile?.pdfs ?? [],base));
+      setRecords(records);
       const { localBooks } = await import("@/lib/reader/pdf");
       const local = await localBooks(profile?.id).catch(() => []);
       if (!live) return;
-      const all = mergeShelf(local, profile?.pdfs ?? [], books);
-      setItems(all);
-      setRecords(Object.fromEntries(all.map(book => [book.id, resume(book.id, profile)])));
+      setItems(mergeShelf(local, profile?.pdfs ?? [],base));
+      setRecords({...Object.fromEntries(local.map(book => [book.id,resume(book.id,profile)])),...records});
       try { setList(localStorage.getItem("reader:view") === "list"); } catch {}
       if (profile) {
         try { setAutoSync(localStorage.getItem("reader:autoSync:" + profile.id) !== "off"); } catch {}
@@ -60,6 +68,17 @@ export function Shelf({books, invalid, profile, login}: {
     window.addEventListener("pageshow", refresh);
     return () => { live = false; window.removeEventListener("pageshow", refresh); };
   }, [books, profile]);
+
+  useEffect(() => {
+    if (!current || current.user !== profile?.id) return;
+    const book = audiobook(current.id);
+    if (!book) return;
+    setRecords(old => ({...old,[book.id]:current.state}));
+    setItems(old => {
+      if (!current.state.onShelf) return old.filter(b => b.id !== book.id);
+      return old.some(b => b.id === book.id) ? old : [book,...old];
+    });
+  }, [current,profile]);
 
   useEffect(() => {
     if (!profile) return;
@@ -139,12 +158,13 @@ export function Shelf({books, invalid, profile, login}: {
     } finally { setBusy(false); }
   }
 
-  const state = (book: Book) => records[book.id] ?? first;
+  const state = (book: Book) => current?.id === book.id && current.user === profile?.id ? current.state : records[book.id] ?? first;
   const recent = items.filter(b => state(b).updated && state(b).percent < 100)
     .sort((a,b) => state(b).updated - state(a).updated)[0];
   const pick = recent ?? items.find(b => b.kind === "purchase") ?? items.find(b => b.artwork === 1)!;
   const visible = items.filter(b => {
     const record = state(b);
+    if (filter === "Audiobooks" && b.kind !== "audio") return false;
     if (filter === "Reading" && (!record.updated || record.percent === 100)) return false;
     if (filter === "Finished" && record.percent < 100) return false;
     if (filter === "Bookmarked" && !record.marks.length) return false;
@@ -157,6 +177,7 @@ export function Shelf({books, invalid, profile, login}: {
         <Link href="/" className={s.logo}><BookOpenText size={29}/>Align Reader</Link>
         <nav>
           <Link href="/library" aria-current="page">My library</Link>
+          <Link href="/library/discover">Discover</Link>
           <Link href="/library/activity" prefetch={false}>Activity</Link>
           <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
         </nav>
@@ -171,7 +192,7 @@ export function Shelf({books, invalid, profile, login}: {
           <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF to your private cloud library" : "Add a PDF to this device"} onClick={() => file.current?.click()}>
             {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add PDF"}
           </button>
-          <Account profile={profile} login={login} books={books} autoSync={autoSync} onSyncChange={enabled => {
+          <Account profile={profile} login={login} books={importable} autoSync={autoSync} onSyncChange={enabled => {
             setAutoSync(enabled);
             try { localStorage.setItem("reader:autoSync:" + profile?.id, enabled ? "on" : "off"); } catch {}
           }}/>
@@ -183,16 +204,19 @@ export function Shelf({books, invalid, profile, login}: {
       {profile && !profile.positions && <p role="alert">Cloud sync is unavailable. Your progress will stay on this device until you reconnect.</p>}
       {profile?.pdfs === null && <p role="alert">Your cloud PDFs are unavailable. New PDFs will stay on this device until you retry.</p>}
       <section className={s.feature}>
-        <div className={s.kicker}><Bookmark size={16} fill="currentColor"/>{recent ? "Continue reading" : pick.kind === "purchase" ? "Your book" : "Editor's pick"}</div>
+        <div className={s.kicker}><Bookmark size={16} fill="currentColor"/>{pick.kind === "audio" ? "Continue listening" : recent ? "Continue reading" : pick.kind === "purchase" ? "Your book" : "Editor's pick"}</div>
         <h1>{pick.title}</h1>
-        <p>{pick.author}{recent ? " · " + state(pick).percent + "% read" : pick.kind === "essay" ? " · Short read" : ""}</p>
+        <p>{pick.author}{recent ? " · " + state(pick).percent + (pick.kind === "audio" ? "% played" : "% read") : pick.kind === "essay" ? " · Short read" : ""}</p>
         <div className={s.actions}>
-          <Link href={"/library/" + pick.id}><BookOpen size={17}/>{recent ? "Resume" : "Start reading"}</Link>
-          <Link href={"/library/" + pick.id + "?listen=1"}><Headphones size={18}/>Listen</Link>
+          {pick.kind === "audio" ? <Link href={"/library/" + pick.id}><Headphones size={18}/>Resume</Link> : <>
+            <Link href={"/library/" + pick.id}><BookOpen size={17}/>{recent ? "Resume" : "Start reading"}</Link>
+            <Link href={"/library/" + pick.id + "?listen=1"}><Headphones size={18}/>Listen</Link>
+          </>}
         </div>
       </section>
 
       <section aria-label="Bookshelf">
+        <Link href="/library/discover" className={s.discover}><Headphones size={17}/>Discover {audiobooks.length} free audiobooks <ArrowUpRight size={16}/></Link>
         <div className={s.heading}>
           <h2>My bookshelf</h2>
           <label className={s.search}><Search size={17}/>
@@ -213,12 +237,12 @@ export function Shelf({books, invalid, profile, login}: {
           </button>)}
         </div>
         <div className={list ? s.list : s.grid}>
-          {visible.map(book => <article key={book.id} className={s.item}>
+          {visible.map(book => <article key={book.id} className={s.item} data-kind={book.kind}>
             <Link href={"/library/" + book.id} prefetch={false}>
               <Cover book={book}/>
               <div className={s.description}>
                 <h3>{book.title}</h3>
-                <p>{book.author}</p>
+                <p>{book.kind === "audio" && <Headphones size={14}/>} {book.author}</p>
                 <div className={s.meter}><progress max="100" value={state(book).percent}/>{state(book).percent}%</div>
               </div>
             </Link>
@@ -233,7 +257,8 @@ export function Shelf({books, invalid, profile, login}: {
         </div>
         {!visible.length && <div className={s.empty}>
           <p>{query ? "No titles match your search." : filter === "Bookmarked" ? "No bookmarks yet." : "No books here yet."}</p>
-          <button onClick={() => {setFilter("All");setQuery("");}}>Show all books</button>
+          {filter === "Audiobooks" && !query ? <Link href="/library/discover">Browse audiobooks</Link> :
+            <button onClick={() => {setFilter("All");setQuery("");}}>Show all books</button>}
         </div>}
       </section>
       <footer className={s.foot}>{profile?.pdfs && autoSync ? "Private PDF sync on · 50 MB per file · 500 MB per account" : "New PDFs are saved in this browser only."}

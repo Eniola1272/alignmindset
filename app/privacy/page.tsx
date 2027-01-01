@@ -54,10 +54,16 @@ export default function PrivacyPage() {
           </p>
           <p>
             Readerboard stores your optional display name, daily goal and activity
-            privately in your account. For Align titles and synced PDFs, we record
+            privately in your account. For Align titles, audiobooks and synced PDFs, we record
             active reading and listening time and page counts. Deleting a PDF
             leaves your activity totals and page credit history intact. Guest
             activity and reading time for device-only PDFs stay in this browser.
+          </p>
+          <p>
+            We save audiobook shelf choices, timestamps and bookmarks in your
+            account or, for guests, in this browser. When you play a recording,
+            your browser requests audio directly from Internet Archive, which
+            receives your IP address and the requested track.
           </p>
         </section>
         <section>
@@ -76,7 +82,7 @@ export default function PrivacyPage() {
             contact us at <a href={`mailto:${site.email}`}>{site.email}</a>.
           </p>
         </section>
-        <p className="legalUpdated">Last updated: December 31, 2026</p>
+        <p className="legalUpdated">Last updated: January 1, 2027</p>
       </div>
     </article>
   );
