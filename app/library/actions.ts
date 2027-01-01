@@ -6,6 +6,20 @@ import { validSettings, type ReaderSettings } from "@/lib/reader/dashboard";
 import { readerCookie } from "@/lib/reader/access";
 import { readerSession } from "@/lib/reader/session";
 import { site } from "@/lib/site";
+import { validAlias } from "@/lib/reader/leaderboard";
+
+export async function updateParticipation(user:string, alias:string | null) {
+  if (alias !== null && !validAlias(alias)) return "Choose a valid alias.";
+  const account = await readerAccount();
+  if (!account || user !== account.id) return "Your account changed. Reload the page and sign in again.";
+  const table = account.db.from("reader_competitors");
+  const {error} = alias === null
+    ? await table.delete().eq("user_id",account.id)
+    : await table.upsert({user_id:account.id,alias});
+  if (error?.code === "23505") return "That alias is taken. Try another one.";
+  if (error) return "Could not update your participation. Please try again.";
+  return null;
+}
 
 export async function saveReaderSettings(user: string, settings: ReaderSettings) {
   const account = await readerAccount();

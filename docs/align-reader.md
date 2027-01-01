@@ -44,7 +44,7 @@ Run [reader-pdfs.sql](../supabase/reader-pdfs.sql) after reader.sql in the same 
 
 ## Readerboard phase 2: private activity
 
-Run [reader-activity.sql](../supabase/reader-activity.sql) after reader.sql. No new environment variables. Open /library/activity from the shelf. No guest history is imported for scoring. Scores are private, not a public leaderboard.
+Run [reader-activity.sql](../supabase/reader-activity.sql) after reader.sql. No new environment variables. Open /library/activity from the shelf. No guest history is imported for scoring. Personal scores remain private even if you join the weekly leaderboard.
 
 - Visible, focused reading starts on interaction with the reading area or playback controls. It stops after 60 seconds without interaction, on pause, while a panel is open or when the reader loses focus. Listening requires a started speech utterance. Timing is sampled once per second. Neither a saved position nor marking a title finished awards credit.
 - An essay is one source page. PDF page numbers come from the source PDF, not the current font size. Ten cumulative active seconds on a page earn one point once per edition. A combined minute each Lagos calendar day earns five points and a streak day. Today's unfinished day does not break yesterday's streak. Keep the page threshold in the SQL function and activity.ts aligned.
@@ -58,19 +58,34 @@ Apply [reader-profiles.sql](../supabase/reader-profiles.sql) after the reader, a
 
 - **Account** combines Align titles and new sessions with synced PDFs. The server checks the account's ready PDF metadata and declared page bounds. A file digest identifies the edition. Removing a PDF preserves daily totals and per-page credit so uploading the same file won't award a page twice. Never use self-reported PDF page counts for prize rankings.
 - **This device** retains earlier personal PDF history and new device-only PDF sessions. No history is moved or summed across views. The same daily target applies separately to each view. Refresh the other device to see recent account changes.
-- The ring counts today's active reading and listening. The Monday-first calendar highlights days with at least one minute, independent of the goal. Select a date for time and new pages. Five milestones come from the full history of the selected view, including the longest streak. No public profiles or rankings.
+- The ring counts today's active reading and listening. The Monday-first calendar highlights days with at least one minute, independent of the goal. Select a date for time and new pages. Five milestones come from the full history of the selected view, including the longest streak. No public profiles.
 - Staging: change the goal and name on desktop and reopen on mobile. Read a synced PDF for a minute and check Account on both devices. Check a local-only PDF separately. Verify other users cannot select or change this profile. Confirm guest persistence, Lagos midnight, a failed save and a retry.
+
+## Readerboard phase 4: opt-in weekly leaderboard
+
+Apply [reader-leaderboard.sql](../supabase/reader-leaderboard.sql) after reader-activity.sql before deploying. No new keys. Open **Library > Leaderboard** at /library/leaderboard. If the migration is missing, signed-in readers see an unavailable message.
+
+- Any signed-in reader can view standings. Joining requires a unique alias separate from the private profile. Membership continues across weeks until the reader leaves. Leaving removes the listing on the next refresh and releases the alias without deleting activity.
+- Each Monday at midnight in Lagos starts a new week. Count recorded account reading and listening time, including synced PDFs and minutes from earlier this week. Cap the combined total at 60 minutes per day, then round the weekly sum down to whole minutes. No page bonuses, guest or device-only time. These are estimates, not proof of reading; do not award prizes based on them.
+- A minute earns a place. Ties share rank. Show 25 entries, breaking display ties by alias, plus the viewer's own result even outside the first 25. The database returns aliases, ranks, minutes and a self flag, not account identifiers, reading lists or daily details.
+- Run [the SQL checks](../tests/reader-leaderboard.sql) only in a disposable database. In staging check two accounts, private defaults, duplicate aliases, renaming, leaving and refreshing on the other device. Verify the Monday rollover and that listening continues when opening the board.
 
 ## Open Library: curated audiobooks
 
 Open **Library > Discover** at /library/discover. The initial English collection contains 60 LibriVox editions in seven collections. Search title, author or narrator, filter by length and browse featured picks. The 49 matching text links open Project Gutenberg book pages, not a synchronised transcript or an in-app EPUB. Audio streams directly from Internet Archive on demand; we store the covers and manifest, not the recordings. No BookTapes service, YouTube API, new database tables or API keys are needed.
 
-- Use Add to shelf to save without playing. Starting playback also saves the book. Removing a title from the shelf retains its position and bookmarks. The mini-player stays active on Discover, My library and Activity. Opening a different book or leaving the library stops playback. The sleep timer is per session; suspended browsers can delay it.
+- Use Add to shelf to save without playing. Starting playback also saves the book. Removing a title from the shelf retains its position and bookmarks. The mini-player stays active on Discover, My library, Activity and Leaderboard. Opening a different book or leaving the library stops playback. The sleep timer is per session; suspended browsers can delay it.
 - The existing reader_positions protocol uses lv-<recording ID>, onShelf, a zero-based track index (page) and whole seconds (sentence). Percentages use track lengths, not chapter count. Only the last ended event marks completion. Guest state stays local. Signed-in sync needs reader.sql; account listening activity needs reader-activity.sql. Only active foreground playback counts toward goals. Each distinct track counts as one source page for credit, not one point per seek.
 - To refresh, review the pinned IDs and titles in scripts/audiobooks.mjs, run node scripts/audiobooks.mjs from the repository root on Node 24, inspect diffs and run tests. Keep recordings stable; changing chapter order requires migrating positions. Data comes from the [LibriVox API](https://librivox.org/api/info); use [canonical links](https://www.gutenberg.org/policy/linking.html) for Project Gutenberg. Credit narrators and check the [US public-domain scope](https://librivox.org/pages/public-domain/), local recording, translation and artwork rights, and hosting terms before launch in each market.
 - Release checks: sample playback on iOS and Android, throttled connections and broken links. Test saved vs removed books, device conflicts, background interruption, long chapters and source availability. No offline copy, guaranteed background playback or account-independent sync.
 
-**Next: long-form reading.** Support reflowable EPUB 3 using a maintained, license-reviewed renderer with scripting disabled and external requests blocked. Anchor by EPUB CFI plus a quote fallback. Add table of contents, full-text search, highlights and notes export. Test complex PDFs for reading order; offer publisher-corrected narration text, opt-in OCR for scans. Add a TTS sleep timer, pronunciation overrides and an optional "one thing I'll try" note going into the existing 90-day plan only with consent.
+## Remaining roadmap
+
+**Next: community challenges.** Start with an optional weekly reading target, then invite-only friends and clubs. Keep each invitation and opt-in separate from leaderboard membership.
+
+**Long-form reading.** Support reflowable EPUB 3 using a maintained, license-reviewed renderer with scripting disabled and external requests blocked. Anchor by EPUB CFI plus a quote fallback. Add table of contents, full-text search, highlights and notes export. Test complex PDFs for reading order; offer publisher-corrected narration text, opt-in OCR for scans. Add a TTS sleep timer, pronunciation overrides and an optional "one thing I'll try" note going into the existing 90-day plan only with consent.
+
+**Discovery.** Expand the curated catalogue and recommend related titles by collection and author without sharing personal reading history.
 
 **Later: offline and audio.** Installable PWA, opt-in downloads with storage budgets and purge controls. Never cache private routes in shared caches. Assess licensed chapter audio with timecodes and Media Session for reliable screen-off listening. Only consider native apps after measuring browser limits. Track aggregate resume failures and time-to-first-page, not text, book titles, private notes or capabilities.
 

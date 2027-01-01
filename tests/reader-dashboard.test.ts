@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { validAlias } from "../lib/reader/leaderboard";
 import { blankDay, shiftDay } from "../lib/reader/activity";
 import { dashboard, defaults, monthGrid, monthStart, validSettings } from "../lib/reader/dashboard";
+
+test("leaderboard aliases are distinct from private display names and reject contact details", () => {
+  for (const alias of ["Ada", "Book_club1", "A".repeat(24)]) assert.ok(validAlias(alias));
+  for (const alias of ["", "ab", "A".repeat(25), "1reader", "a@b.com", "A B", "_reader", null, 42]) {
+    assert.equal(validAlias(alias),false);
+  }
+});
 
 test("profile settings allow an optional name and a bounded whole-minute goal", () => {
   assert.ok(validSettings(defaults));

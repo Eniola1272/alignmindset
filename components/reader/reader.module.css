@@ -149,10 +149,14 @@
   .feature h1 {font-size:36px;}
   .nav .wrap {gap:30px;}
 }
-@media(max-width:900px) {
+@media(max-width:1070px) {
   .nav .wrap {gap:14px;}
   .nav nav {display:none;}
   .tools .mobileActivity {display:inline-flex; min-width:34px; height:40px;}
+}
+@media(max-width:480px) {
+  .nav .wrap:has(.tools>a+a) {flex-wrap:wrap;height:auto;min-height:68px;gap:4px 10px;padding-block:10px;}
+  .tools:has(>a+a) {font-size:13px;}
 }
 @media(max-width:760px) {
   .tools {gap:10px;}

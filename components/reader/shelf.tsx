@@ -179,6 +179,7 @@ export function Shelf({books, invalid, profile, login}: {
           <Link href="/library" aria-current="page">My library</Link>
           <Link href="/library/discover">Discover</Link>
           <Link href="/library/activity" prefetch={false}>Activity</Link>
+          <Link href="/library/leaderboard" prefetch={false}>Leaderboard</Link>
           <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
         </nav>
         <input hidden type="file" accept=".pdf,application/pdf" ref={file} onChange={e => {
@@ -262,6 +263,7 @@ export function Shelf({books, invalid, profile, login}: {
         </div>}
       </section>
       <footer className={s.foot}>{profile?.pdfs && autoSync ? "Private PDF sync on · 50 MB per file · 500 MB per account" : "New PDFs are saved in this browser only."}
+        <Link href="/library/leaderboard" prefetch={false}>Weekly leaderboard</Link>
         <Link href="/books">Bookstore <ArrowUpRight size={14}/></Link>
         <Link href="/">Align Mindset <ArrowUpRight size={14}/></Link>
       </footer>

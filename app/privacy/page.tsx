@@ -60,6 +60,13 @@ export default function PrivacyPage() {
             activity and reading time for device-only PDFs stay in this browser.
           </p>
           <p>
+            If you join the weekly leaderboard, other signed-in readers can see
+            your chosen alias, rank and weekly minutes, including activity from
+            earlier that week. We don't show your email, private profile or book
+            titles on the leaderboard. You stay enrolled until you leave. Leaving
+            removes your listing without deleting your private activity.
+          </p>
+          <p>
             We save audiobook shelf choices, timestamps and bookmarks in your
             account or, for guests, in this browser. When you play a recording,
             your browser requests audio directly from Internet Archive, which

@@ -13,8 +13,8 @@ type Props = {
   profile: ReaderProfile | null;
   login?: string;
   books: Book[];
-  autoSync: boolean;
-  onSyncChange: (enabled: boolean) => void;
+  autoSync?: boolean;
+  onSyncChange?: (enabled: boolean) => void;
 };
 
 export function Account({profile, login, books, autoSync, onSyncChange}: Props) {
@@ -120,7 +120,7 @@ export function Account({profile, login, books, autoSync, onSyncChange}: Props) 
           <p>{profile.email}</p>
           <p className={s.cloud}>{profile.positions ? <Cloud size={18}/> : <CloudOff size={18}/>}
             {profile.positions ? "Reading progress sync enabled" : "Cloud sync unavailable"}</p>
-          {profile.pdfs && <label className={s.autoSync}>
+          {profile.pdfs && onSyncChange && <label className={s.autoSync}>
             <input type="checkbox" checked={autoSync} onChange={e => onSyncChange(e.target.checked)}/>
             Sync new PDFs across devices
           </label>}
