@@ -17,6 +17,13 @@ export type ClubCommand =
   | {action:"leave" | "invite" | "revoke" | "remove"; id:string; member?:string};
 
 export const clubReturnCookie = "align_reader_club_return";
+const destinations = ["/library/profile", "/library/challenges", "/library/leaderboard", "/library/clubs"];
+
+export function readerReturnPath(value: string | undefined) {
+  if (validClubId(value)) return "/library/clubs#invite=" + value;
+  if (value === "clubs") return "/library/clubs";
+  return value && destinations.includes(value) ? value : "/library?login=success";
+}
 export function validClubId(value:unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 }

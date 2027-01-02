@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { BookOpenText } from "lucide-react";
+import { ReaderHeader } from "@/components/reader/reader-header";
 import { Challenges } from "@/components/reader/challenges";
 import { readerAccount } from "@/lib/reader/account";
 import { dayKey } from "@/lib/reader/activity";
@@ -15,13 +14,7 @@ export default async function ChallengesPage() {
   const data: ChallengeWeek | null = result?.data ?? null;
   const week = data?.week ?? weekStart(dayKey(Date.now()));
   return <div className={s.shelf}>
-    <header className={s.nav}><div className={s.wrap}>
-      <Link href="/library" className={s.logo}><BookOpenText size={29}/>Align Reader</Link>
-      <div className={s.tools}>
-        <Link href="/library/activity" prefetch={false}>Activity</Link>
-        <Link href="/library/leaderboard" prefetch={false}>Leaderboard</Link>
-      </div>
-    </div></header>
+    <ReaderHeader identity={account?.identity}/>
     <Challenges key={(account?.id ?? "guest") + week} user={account?.id} week={week} data={data}/>
   </div>;
 }

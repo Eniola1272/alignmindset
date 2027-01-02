@@ -1,6 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { readerClient, readerSession } from "./session";
+import { readerIdentity } from "./identity";
+import { defaults, type ReaderSettings } from "./dashboard";
 
 export async function accountClient(writable = false) {
   const jar = await cookies();
@@ -20,5 +22,12 @@ export async function readerAccount() {
   if (!db) return null;
   const { data: { user } } = await db.auth.getUser();
   if (!user?.email_confirmed_at || !user.email) return null;
-  return {db, id: user.id, email: user.email.toLowerCase()};
+  return {db, id: user.id, email: user.email.toLowerCase(), identity: readerIdentity(user)};
+}
+
+export async function readerSettings(account: Awaited<ReturnType<typeof readerAccount>>): Promise<ReaderSettings | null> {
+  if (!account) return defaults;
+  const {data, error} = await account.db.from("reader_profiles")
+    .select("display_name,daily_minutes").eq("user_id", account.id).maybeSingle();
+  return error ? null : data ?? defaults;
 }

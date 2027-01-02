@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpenText, ChevronLeft, ChevronRight, Headphones, Search, Shuffle, X } from "lucide-react";
+import { ReaderHeader } from "./reader-header";
+import { ChevronLeft, ChevronRight, Headphones, Search, Shuffle, X } from "lucide-react";
 import { audiobook, audiobooks, findAudio, runtime } from "@/lib/reader/audio";
 import { resume } from "@/lib/reader/sync";
 import type { ReaderProfile } from "@/lib/reader/positions";
@@ -36,10 +37,7 @@ export function Discover({profile}:{profile:ReaderProfile | null}) {
   const featured = audiobook(picks[index][0])!;
   const books = findAudio(query,genre,length,sort);
   return <div className={r.shelf}>
-    <header className={r.nav}><div className={r.wrap}>
-      <Link className={r.logo} href="/library"><BookOpenText size={29}/>Align Reader</Link>
-      <div className={r.tools}><Link href="/library">My library</Link><Link href="/library/activity">Activity</Link></div>
-    </div></header>
+    <ReaderHeader identity={profile?.identity}/>
     <div className={r.wrap}>
       <section className={s.feature} aria-label="Featured audiobooks">
         <img src={featured.cover} alt=""/>

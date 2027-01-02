@@ -48,8 +48,8 @@
 .goal {margin-top:24px; padding:22px 28px; background:var(--green); color:white;}
 .goal h2 {color:inherit;}
 .goal p {font-size:14px;margin:5px 0 0;color:#e0ebe5;}
-.goal button {margin-left:auto; color:#ffe099; min-height:42px; font-size:14px; font-weight:600;}
-.goal button:hover {text-decoration:underline;}
+.goal a {margin-left:auto; color:#ffe099; min-height:42px; font-size:14px; font-weight:600;}
+.goal a:hover {text-decoration:underline;}
 .ring {width:78px;aspect-ratio:1;flex-shrink:0;position:relative;display:grid;place-items:center;color:#ffda77;font-weight:600;}
 .ring svg:first-child {position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke:#ffffff30;stroke-width:7;}
 .ring circle+circle {stroke:currentColor;}
@@ -88,7 +88,7 @@
 }
 @media(max-width:550px) {
   .goal {flex-wrap:wrap; padding:18px 16px 6px; gap:4px 14px;}
-  .goal button {margin-left:0; font-size:13px;}
+  .goal a {margin-left:0; font-size:13px;}
   .goal p {font-size:13px;}
   .ring {width:59px;font-size:14px;}
   .calendar .top button {min-width:34px;}

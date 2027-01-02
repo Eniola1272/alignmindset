@@ -7,7 +7,7 @@ import { clubAction } from "@/app/library/clubs/actions";
 import { useToast } from "@/components/toast-provider";
 import { challenges } from "@/lib/reader/challenges";
 import { clubLabel, validClubId, type Club, type ClubCommand, type Invitation } from "@/lib/reader/clubs";
-import { Account } from "./account";
+import { SignIn } from "./account";
 import s from "./clubs.module.css";
 
 const disclosure = "Until you leave, members see your alias and weekly reading and listening minutes up to the goal. Time since Monday counts. Your books and email stay private.";
@@ -110,7 +110,7 @@ export function Clubs({user,clubs,joined}:{user?:string; clubs:Club[] | null; jo
       <h2>{invite ? "You have a reading invitation" : "Read together"}</h2>
       <p>{invite ? "Sign in to review the invitation before joining." :
         "Sign in to invite a friend or start a private reading club."}</p>
-      <Account books={[]} profile={null} clubInvite={invite}/>
+      <SignIn clubInvite={invite}/>
     </section> : !clubs ? <p role="alert">Clubs are unavailable. Please refresh to try again.</p> :
     invite ? <section className={s.editor}>
       {!preview || typeof preview === "string" ? <>

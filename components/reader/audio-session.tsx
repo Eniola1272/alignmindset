@@ -23,7 +23,7 @@ export function AudioSession({children}:{children:ReactNode}) {
   const path = usePathname();
   const [session,open] = useState<Session | null>(null);
   const [current,report] = useState<Current | null>(null);
-  const mini = ["/library", "/library/discover", "/library/activity", "/library/leaderboard", "/library/challenges", "/library/clubs"].includes(path);
+  const mini = ["/library", "/library/discover", "/library/activity", "/library/leaderboard", "/library/challenges", "/library/clubs", "/library/profile"].includes(path);
   const full = path === "/library/" + session?.book.id;
   useEffect(() => {
     if (!mini && !path.startsWith("/library/lv-")) open(null);

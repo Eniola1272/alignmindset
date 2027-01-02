@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Flame, Headphones, Layers, Medal, Pencil, Trophy, X } from "lucide-react";
-import { blankDay, dailyMinimum, dayKey, pageMinimum, readHistory, shiftDay, type Day } from "@/lib/reader/activity";
-import { dashboard, defaults, guestSettingsKey, monthGrid, monthStart, validSettings, type ReaderSettings } from "@/lib/reader/dashboard";
-import { saveReaderSettings } from "@/app/library/actions";
-import { useToast } from "@/components/toast-provider";
-import reader from "./reader.module.css";
+import { ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Flame, Headphones, Layers, Medal, Pencil, Trophy } from "lucide-react";
+import { blankDay, dailyMinimum, pageMinimum, shiftDay, type Day } from "@/lib/reader/activity";
+import { dashboard, defaults, guestSettings, monthGrid, monthStart, type ReaderSettings } from "@/lib/reader/dashboard";
 import s from "./activity.module.css";
 
-function duration(seconds: number) {
-  if (seconds < 60) return seconds + "s";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes >= 60) return Math.floor(minutes / 60) + "h " + minutes % 60 + "m";
-  return minutes + "m" + (seconds % 60 ? " " + seconds % 60 + "s" : "");
-}
+import { duration, useReadingDays } from "./use-reading-days";
 
 function label(day: string, format: Intl.DateTimeFormatOptions) {
   return new Date(day).toLocaleDateString("en-GB", {timeZone:"UTC", ...format});
@@ -64,70 +56,14 @@ function Calendar({days, today}: {days: Day[]; today: string}) {
 
 export function Activity({user, initial}: {user?: string; initial: ReaderSettings | null}) {
   const [settings, setSettings] = useState(initial ?? defaults);
-  const editor = useRef<HTMLDialogElement>(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState(false);
-  const {showToast} = useToast();
   const [device, setDevice] = useState(!user);
-  const [days, setDays] = useState<Day[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const {days, today, failed, retry} = useReadingDays(user, device);
   const [period, setPeriod] = useState(7);
-  const [today, setToday] = useState("");
   const [selected, setSelected] = useState("");
 
   useEffect(() => {
-    if (user) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem(guestSettingsKey) || "null");
-      if (validSettings(saved)) setSettings(saved);
-    } catch { /* Guest preferences are optional. */ }
+    if (!user) setSettings(guestSettings());
   }, [user]);
-
-  async function save(form: FormData) {
-    const next = {display_name:String(form.get("name")).trim(), daily_minutes:Number(form.get("minutes"))};
-    if (!validSettings(next)) return;
-    setSaving(true);
-    setSaveError(false);
-    try {
-      if (!user) localStorage.setItem(guestSettingsKey, JSON.stringify(next));
-      else if (!await saveReaderSettings(user, next)) throw new Error();
-      setSettings(next);
-      editor.current?.close();
-      showToast({message:"Reading profile saved.",tone:"success"});
-    } catch { setSaveError(true); }
-    finally { setSaving(false); }
-  }
-
-  useEffect(() => {
-    let live = true;
-    async function refresh() {
-      try {
-        let rows: Day[];
-        if (device) rows = Object.values(readHistory(user).days);
-        else {
-          const response = await fetch("/library/activity/log?user=" + user, {cache:"no-store"});
-          if (!response.ok) throw new Error();
-          rows = await response.json();
-        }
-        if (live) {
-          setDays(rows);
-          setToday(dayKey(Date.now()));
-          setFailed(false);
-        }
-      } catch { if (live) setFailed(true); }
-    }
-    void refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("pageshow", refresh);
-    const timer = setInterval(refresh, 60000);
-    return () => {
-      live = false;
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("pageshow", refresh);
-      clearInterval(timer);
-    };
-  }, [device, user, retry]);
 
   const stats = days && today ? dashboard(days, today, settings.daily_minutes) : null;
   const series = today ? Array.from({length:period}, (_, i) => {
@@ -148,11 +84,11 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
         {["Account", "This device"].map((text, i) =>
           <button key={text} aria-pressed={device === !!i} onClick={() => {
             if (device === !!i) return;
-            setDays(null); setFailed(false); setDevice(!!i); setSelected("");
+            setDevice(!!i); setSelected("");
           }}>{text}</button>)}
       </div> : <span>Guest · This browser</span>}
     </div>
-    {failed ? <p role="alert">Activity is unavailable. <button className={s.retry} onClick={() => setRetry(retry+1)}>Try again</button></p>
+    {failed ? <p role="alert">Activity is unavailable. <button className={s.retry} onClick={retry}>Try again</button></p>
     : !days || !focus || !stats ? <p role="status">Loading activity...</p>
     : <>
       {user && <p className={s.scope}>{device ? "Device-only books and earlier PDF activity in this browser." :
@@ -171,11 +107,7 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
           <h2>{stats.remaining ? "Today's goal" : "Goal reached"}</h2>
           <p>{duration(stats.seconds)} of {settings.daily_minutes} min{stats.remaining > 0 && " · " + duration(stats.remaining) + " left"}</p>
         </div>
-        <button onClick={() => {
-          editor.current?.querySelector("form")?.reset();
-          setSaveError(false);
-          editor.current?.showModal();
-        }}><Pencil size={15}/>Edit profile &amp; goal</button>
+        <Link href="/library/profile" prefetch={false}><Pencil size={15}/>Edit profile &amp; goal</Link>
       </div> : <p role="status">Your reading profile is unavailable. <button className={s.retry} onClick={() => location.reload()}>Reload</button></p>}
       <div className={s.layout}>
         <section>
@@ -251,18 +183,5 @@ export function Activity({user, initial}: {user?: string; initial: ReaderSetting
         <Link href="/library">{days.length ? "Back to library" : "Start reading"} <ArrowRight size={16}/></Link>
       </div>
     </>}
-    <dialog className={reader.auth} ref={editor} aria-labelledby="profile-title" onCancel={e => {if (saving) e.preventDefault();}}>
-      <div>
-        <button className={reader.dismiss} title="Close" disabled={saving} onClick={() => editor.current?.close()}><X size={19}/></button>
-        <h2 id="profile-title">Reading profile</h2>
-        <form key={JSON.stringify(settings)} onSubmit={e => {e.preventDefault(); void save(new FormData(e.currentTarget));}}>
-          <label>Display name (optional)<input name="name" autoComplete="nickname" maxLength={40} defaultValue={settings.display_name}/></label>
-          <label>Daily goal in minutes<input name="minutes" type="number" inputMode="numeric" min={1} max={240} required defaultValue={settings.daily_minutes}/></label>
-          <p>{user ? "Private to your account. Account and device reading count separately." : "Saved only in this browser."}</p>
-          {saveError && <p role="alert" className={reader.failure}>Could not save your profile. Please try again.</p>}
-          <button className={reader.primary} disabled={saving}>{saving ? "Saving..." : "Save changes"}</button>
-        </form>
-      </div>
-    </dialog>
   </div>;
 }

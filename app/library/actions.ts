@@ -9,7 +9,7 @@ import { site } from "@/lib/site";
 import { validAlias } from "@/lib/reader/leaderboard";
 import { dayKey } from "@/lib/reader/activity";
 import { validTarget, weekStart } from "@/lib/reader/challenges";
-import { clubReturnCookie, validClubId } from "@/lib/reader/clubs";
+import { clubReturnCookie, readerReturnPath, validClubId } from "@/lib/reader/clubs";
 
 export async function changeChallenge(user: string, week: string, target: number | null) {
   if (target !== null && !validTarget(target)) return "Choose a weekly challenge.";
@@ -46,15 +46,16 @@ export async function saveReaderSettings(user: string, settings: ReaderSettings)
   return !error;
 }
 
-export async function signInReader(method: "google" | "email", email: string, clubInvite?: string) {
+export async function signInReader(method: "google" | "email", email: string, clubInvite?: string, path?: string) {
   const db = await accountClient(true);
   if (!db) return { error: "Reader sign-in is not configured yet." };
   const origin = process.env.NODE_ENV === "development" ? (await headers()).get("origin") : site.url;
   const redirectTo = new URL("/library/callback", origin || site.url).href;
   // Keep the invitation out of the provider redirect and return only to a fixed reader route.
-  (await cookies()).set(clubReturnCookie, validClubId(clubInvite) ? clubInvite : "clubs", {
+  const back = validClubId(clubInvite) ? clubInvite : readerReturnPath(path);
+  (await cookies()).set(clubReturnCookie, back, {
     path:"/library", httpOnly:true, sameSite:"lax", secure:process.env.NODE_ENV === "production",
-    maxAge:clubInvite === undefined ? 0 : 3600
+    maxAge:back === "/library?login=success" ? 0 : 3600
   });
   if (method === "google") {
     const { data, error } = await db.auth.signInWithOAuth({

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumn, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, BookOpen, Bookmark, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
-import { clearPosition, resume } from "@/lib/reader/sync";
+import { clearPosition, importableProgress, resume } from "@/lib/reader/sync";
 import { mergeShelf, pdfUrl, personalFormat } from "@/lib/reader/personal";
 import type { ReaderProfile } from "@/lib/reader/positions";
-import { Account } from "./account";
+import { ReaderHeader } from "./reader-header";
+import { useAutoSync } from "./use-auto-sync";
 import { audiobook, audiobooks } from "@/lib/reader/audio";
 import { useCurrentAudio } from "./audio-session";
 import { useToast } from "@/components/toast-provider";
@@ -35,16 +36,33 @@ export function Shelf({books, invalid, profile, login}: {
   const router = useRouter();
   const current = useCurrentAudio();
   const [items, setItems] = useState(() => mergeShelf([], profile?.pdfs ?? [], books));
-  const importable = useMemo(() => [...books,...audiobooks],[books]);
   const [records, setRecords] = useState<Record<string, RecordState>>({});
   const [filter, setFilter] = useState<typeof filters[number]>("All");
   const [query, setQuery] = useState("");
   const [list, setList] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState("");
-  const [autoSync, setAutoSync] = useState(true);
+  const [offerImport, setOfferImport] = useState(false);
+  const {enabled:autoSync} = useAutoSync(profile?.id);
   const file = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    if (profile && login && new URLSearchParams(location.search).has("login")) {
+      window.history.replaceState(window.history.state, "", "/library");
+      showToast(login === "success" ? {message:"Signed in to Align Reader.", tone:"success"} :
+        {message:"Sign-in failed. Your previous account is still active.", tone:"error"});
+      if (login === "success") {
+        if (importableProgress([...books,...audiobooks].map(book => book.id), profile).length) {
+          setOfferImport(true);
+        } else if (profile.pdfs) {
+          void import("@/lib/reader/pdf").then(module => module.localBooks())
+            .then(files => setOfferImport(files.some(file => !profile.pdfs?.some(b => b.id === file.id))))
+            .catch(() => {});
+        }
+      }
+    }
+  }, [books, profile, login, showToast]);
 
   useEffect(() => {
     let live = true;
@@ -60,9 +78,6 @@ export function Shelf({books, invalid, profile, login}: {
       setItems(mergeShelf(local, profile?.pdfs ?? [],base));
       setRecords({...Object.fromEntries(local.map(book => [book.id,resume(book.id,profile)])),...records});
       try { setList(localStorage.getItem("reader:view") === "list"); } catch {}
-      if (profile) {
-        try { setAutoSync(localStorage.getItem("reader:autoSync:" + profile.id) !== "off"); } catch {}
-      }
     }
     void refresh();
     window.addEventListener("pageshow", refresh);
@@ -172,35 +187,22 @@ export function Shelf({books, invalid, profile, login}: {
   });
 
   return <div className={s.shelf}>
-    <header className={s.nav}>
-      <div className={s.wrap}>
-        <Link href="/" className={s.logo}><BookOpenText size={29}/>Align Reader</Link>
-        <nav>
-          <Link href="/library" aria-current="page">My library</Link>
-          <Link href="/library/discover">Discover</Link>
-          <Link href="/library/activity" prefetch={false}>Activity</Link>
-          <Link href="/library/leaderboard" prefetch={false}>Leaderboard</Link>
-          <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
-        </nav>
+    <ReaderHeader identity={profile?.identity} login={login}>
         <input hidden type="file" accept=".pdf,application/pdf,.epub,application/epub+zip" ref={file} onChange={e => {
           const input = e.target.files?.[0];
           if (input) void add(input);
           e.target.value = "";
         }}/>
-        <div className={s.tools}>
-          <Link className={s.mobileActivity} href="/library/activity" title="Reading activity"
-            aria-label="Reading activity" prefetch={false}><ChartNoAxesColumn size={19}/></Link>
-          <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF or EPUB to your private cloud library" : "Add a PDF or EPUB to this device"} onClick={() => file.current?.click()}>
-            {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add book"}
-          </button>
-          <Account profile={profile} login={login} books={importable} autoSync={autoSync} onSyncChange={enabled => {
-            setAutoSync(enabled);
-            try { localStorage.setItem("reader:autoSync:" + profile?.id, enabled ? "on" : "off"); } catch {}
-          }}/>
-        </div>
-      </div>
-    </header>
+        <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF or EPUB to your private cloud library" : "Add a PDF or EPUB to this device"} onClick={() => file.current?.click()}>
+          {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add book"}
+        </button>
+    </ReaderHeader>
     <div className={s.wrap}>
+      {offerImport && <div className={s.importNotice}>
+        <span>Your guest library is still on this device.</span>
+        <Link href="/library/profile#sync" prefetch={false}>Review imports <ArrowUpRight size={15}/></Link>
+        <button title="Dismiss" aria-label="Dismiss" onClick={() => setOfferImport(false)}><X size={17}/></button>
+      </div>}
       {invalid && <p role="alert">This order link is invalid. Open the link from your purchase email or contact Align Mindset.</p>}
       {profile && !profile.positions && <p role="alert">Cloud sync is unavailable. Your progress will stay on this device until you reconnect.</p>}
       {profile?.pdfs === null && <p role="alert">Your cloud books are unavailable. New books will stay on this device until you retry.</p>}

@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clubLabel, validClubId, type Club } from "../lib/reader/clubs";
+import { clubLabel, readerReturnPath, validClubId, type Club } from "../lib/reader/clubs";
+
+test("reader sign-in returns to an allowed view or invitation, never a supplied URL", () => {
+  const token = "f5000000-0000-4000-8000-000000000001";
+  assert.equal(readerReturnPath(token), "/library/clubs#invite=" + token);
+  assert.equal(readerReturnPath("clubs"), "/library/clubs");
+  for (const path of ["/library/profile","/library/leaderboard","/library/challenges","/library/clubs"]) {
+    assert.equal(readerReturnPath(path), path);
+  }
+  for (const path of [undefined,"","/admin","//example.org","/library/profile?next=/admin"]) {
+    assert.equal(readerReturnPath(path), "/library?login=success");
+  }
+});
 
 test("invitation return links accept a UUID, not a destination", () => {
   const token = "f5000000-0000-4000-8000-000000000001";

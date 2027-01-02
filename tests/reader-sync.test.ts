@@ -45,7 +45,8 @@ test("unsent saves survive reload and only rebase on an explicit local choice", 
     if (original) Object.defineProperty(globalThis, "localStorage", original);
     else Reflect.deleteProperty(globalThis, "localStorage");
   });
-  const profile = {id: "one", email: "reader@example.test", positions: {book: old}, ownsPurchase: false};
+  const profile = {id: "one", email: "reader@example.test", positions: {book: old}, ownsPurchase: false,
+    identity: {name:"", photo:null, initials:"R"}};
   const states: string[] = [];
   let online = false;
   let lastBase;

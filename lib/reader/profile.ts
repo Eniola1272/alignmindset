@@ -5,8 +5,8 @@ import { validRecord } from "./model";
 import { cloudBook } from "./personal";
 import type { ReaderProfile } from "./positions";
 
-export async function loadProfile(): Promise<ReaderProfile | null> {
-  const account = await readerAccount();
+export async function loadProfile(account?: Awaited<ReturnType<typeof readerAccount>>): Promise<ReaderProfile | null> {
+  if (account === undefined) account = await readerAccount();
   if (!account) return null;
   const { db, id, email } = account;
   const [ownsPurchase, { data, error }, pdfs] = await Promise.all([
@@ -19,6 +19,6 @@ export async function loadProfile(): Promise<ReaderProfile | null> {
   const positions = error ? null : Object.fromEntries((data ?? [])
     .filter(row => validRecord(row.position))
     .map(({book_id, position, revision}) => [book_id, { position, revision }]));
-  return { id, email, positions, ownsPurchase,
+  return { id, email, identity: account.identity, positions, ownsPurchase,
     pdfs: pdfs.error ? null : pdfs.data.map(row => cloudBook(row, id)) };
 }

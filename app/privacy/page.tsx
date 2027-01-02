@@ -41,10 +41,15 @@ export default function PrivacyPage() {
         <section>
           <h2>Align Reader</h2>
           <p>
+            If your Google account provides a name and photo, we use them in
+            your private reader profile. Your browser loads the photo from
+            Google. We do not share it with club members or the leaderboard.
+          </p>
+          <p>
             When you sign in, new PDFs and EPUBs sync to your private library by default.
             We store the file, cover, book details, reading position and bookmarks
             in Supabase so you can read on your other devices. You can turn off
-            sync for new books in Reader account on each device. Guest files stay
+            sync for new books in My profile on each device. Guest files stay
             in your browser unless you choose to import them. EPUB positions and
             bookmarks include up to 32 characters of text to help restore your place.
           </p>
@@ -85,7 +90,7 @@ export default function PrivacyPage() {
             Anyone with an active invitation link can sign in, preview the
             host alias, group name and goal, and join. Links expire after seven
             days or when used or revoked. During sign-in, we use a cookie for
-            up to one hour to return you to the invitation.
+            up to one hour to return you to the invitation or reader page you opened.
           </p>
           <p>
             We save audiobook shelf choices, timestamps and bookmarks in your
@@ -110,7 +115,7 @@ export default function PrivacyPage() {
             contact us at <a href={`mailto:${site.email}`}>{site.email}</a>.
           </p>
         </section>
-        <p className="legalUpdated">Last updated: January 1, 2027</p>
+        <p className="legalUpdated">Last updated: January 2, 2027</p>
       </div>
     </article>
   );

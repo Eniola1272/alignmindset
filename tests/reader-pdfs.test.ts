@@ -35,6 +35,7 @@ test("synced copies replace legacy and duplicate local entries without hiding un
 test("only a cloud PDF on this reader's shelf resumes from remote progress", () => {
   const position = {...first, page:1, percent:33, updated:1, marks:[{page:1,sentence:0}]};
   const profile = { id:"alice", email:"alice@example.test", ownsPurchase:false,
+    identity:{name:"", photo:null, initials:"A"},
     positions:{[id]:{position,revision:crypto.randomUUID()}}, pdfs:[book] };
   assert.deepEqual(resume(id,profile),position);
   assert.deepEqual(resume(id,{...profile,pdfs:[]}),first);

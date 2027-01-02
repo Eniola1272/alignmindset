@@ -1,4 +1,5 @@
 import { validRecord, type Book, type RecordState } from "./model";
+import type { ReaderIdentity } from "./identity";
 
 export type Saved = { position: RecordState; revision: string };
 export type Pending = Saved & { base: string | null };
@@ -6,6 +7,7 @@ export type Positions = Record<string, Saved>;
 export type ReaderProfile = {
   id: string;
   email: string;
+  identity: ReaderIdentity;
   positions: Positions | null;
   ownsPurchase: boolean;
   pdfs?: Book[] | null;

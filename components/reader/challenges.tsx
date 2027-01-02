@@ -8,7 +8,7 @@ import { changeChallenge } from "@/app/library/actions";
 import { useToast } from "@/components/toast-provider";
 import { shiftDay } from "@/lib/reader/activity";
 import { challenges, type ChallengeTarget, type ChallengeWeek } from "@/lib/reader/challenges";
-import { Account } from "./account";
+import { SignIn } from "./account";
 import s from "./challenges.module.css";
 
 const date = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
@@ -74,7 +74,7 @@ export function Challenges({user,week,data}:{user?:string; week:string; data:Cha
           <p>{user ? minutes ? "Your "+minutes+" min this week count toward any target you choose." :
             "Read or listen at your own pace. Every minute counts." :
             "Sign in to join a challenge and track your reading and listening across devices."}</p>
-          {!user && <Account profile={null} books={[]}/>}
+          {!user && <SignIn/>}
         </>}
     </section>
     {target && <div className={s.manage}>

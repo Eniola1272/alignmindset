@@ -27,6 +27,15 @@ export function resume(id: string, profile: ReaderProfile | null) {
   return profile.positions ? first : readState(localId(id, profile.id));
 }
 
+export function importableProgress(titles: string[], profile: ReaderProfile) {
+  if (!profile.positions) return [];
+  return titles.filter(id => {
+    const guest = readState(id);
+    const account = resume(id, profile);
+    return (guest.updated || guest.onShelf) && !account.updated && account.onShelf === undefined;
+  });
+}
+
 export function clearPosition(id: string, user?: string) {
   localStorage.removeItem("reader:v1:" + localId(id, user));
   if (user) localStorage.removeItem(queueKey(id, user));

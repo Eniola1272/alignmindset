@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, Check, Headphones, Moon, Pause, Play, Plus, RotateCcw, RotateCw, SkipBack, SkipForward, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Check, Headphones, Moon, Pause, Play, Plus, RotateCcw, RotateCw, SkipBack, SkipForward, X } from "lucide-react";
+import { ReaderHeader } from "./reader-header";
 import { audioProgress, clock, runtime } from "@/lib/reader/audio";
 import { first, samePlace, type Place, type RecordState } from "@/lib/reader/model";
 import { localId, positionWriter, resume, type SyncState } from "@/lib/reader/sync";
@@ -198,10 +199,7 @@ export function AudioPlayer({book, tracks, profile, mini, close, report}:Props) 
       {play}
       <button title="Close player" onClick={close}><X/></button>
     </div> : <>
-      <header className={r.nav}><div className={r.wrap}>
-        <Link href="/library/discover"><ArrowLeft size={17}/>Discover</Link>
-        <div className={r.tools}><Link href="/library" prefetch={false}>My library</Link><Link href="/library/activity" prefetch={false}>Activity</Link></div>
-      </div></header>
+      <ReaderHeader identity={profile?.identity}/>
       <div className={s.player}>
         <section className={s.info}>
           <img src={book.cover} alt=""/>

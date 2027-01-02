@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BookOpenText, Trophy } from "lucide-react";
-import { Account } from "@/components/reader/account";
+import { ReaderHeader } from "@/components/reader/reader-header";
+import { Trophy } from "lucide-react";
+import { SignIn } from "@/components/reader/account";
 import { Leaderboard } from "@/components/reader/leaderboard";
 import { readerAccount } from "@/lib/reader/account";
 import type { WeeklyBoard } from "@/lib/reader/leaderboard";
@@ -15,20 +16,14 @@ export default async function LeaderboardPage() {
   const result = account && await account.db.rpc("reader_weekly_board");
   const board:WeeklyBoard | null = result?.data ?? null;
   return <div className={r.shelf}>
-    <header className={r.nav}><div className={r.wrap}>
-      <Link href="/library" className={r.logo}><BookOpenText size={29}/>Align Reader</Link>
-      <div className={r.tools}>
-        <Link href="/library" prefetch={false}>My library</Link>
-        <Link href="/library/activity" prefetch={false}>Activity</Link>
-      </div>
-    </div></header>
+    <ReaderHeader identity={account?.identity}/>
     <div className={s.board}>
       <div className={s.brand}><Trophy size={18}/> Readerboard</div>
       <h1>Weekly leaderboard</h1>
       {!account ? <section className={s.guest}>
         <h2>Read alongside the community</h2>
         <p>Sign in to see this week&apos;s rankings. You stay private until you join with an alias.</p>
-        <Account profile={null} books={[]}/>
+        <SignIn/>
       </section> : board ? <Leaderboard key={account.id} board={board} user={account.id}/> :
         <p role="alert">Rankings are unavailable right now. <a href="/library/leaderboard">Try again</a></p>}
       <section className={s.rules}>

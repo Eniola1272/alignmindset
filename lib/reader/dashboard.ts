@@ -4,6 +4,14 @@ export type ReaderSettings = { display_name: string; daily_minutes: number };
 export const defaults: ReaderSettings = {display_name:"", daily_minutes:15};
 export const guestSettingsKey = "reader:dashboard:guest:v1";
 
+export function guestSettings(): ReaderSettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(guestSettingsKey) || "null");
+    if (validSettings(saved)) return saved;
+  } catch { /* Browser storage may be unavailable. */ }
+  return defaults;
+}
+
 export function validSettings(input: unknown): input is ReaderSettings {
   const settings = input as ReaderSettings;
   return typeof settings?.display_name === "string" && settings.display_name.length <= 40 &&
