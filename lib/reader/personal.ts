@@ -3,6 +3,16 @@ import type { Book } from "./model";
 export const pdfBucket = "reader-pdfs";
 export const pdfMaxBytes = 50 * 1024 * 1024;
 
+export function importFormat(file: Pick<File,"name" | "type" | "size">) {
+  if (!file.size || file.size > pdfMaxBytes) return null;
+  // Some document providers return a title without the original extension.
+  if (/\.pdf$/i.test(file.name)) return "pdf";
+  if (/\.epub$/i.test(file.name)) return "epub";
+  if (file.type === "application/pdf") return "pdf";
+  if (file.type === "application/epub+zip") return "epub";
+  return null;
+}
+
 export function mergeShelf(local: Book[], cloud: Book[], catalog: Book[]) {
   const synced = new Set(cloud.map(b => b.id));
   return [

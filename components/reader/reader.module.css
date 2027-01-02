@@ -208,6 +208,8 @@
 }
 
 .reader {height:100dvh; min-height:0; display:flex; flex-direction:column; --sheet:#faf6eb;}
+/* A successful shelf import should not cover playback after opening the book. */
+:global(main):has(.reader) ~ :global(.toastViewport) :global(.toast-success) {display:none;}
 .reader[data-theme=Light] {--sheet:white;}
 .reader[data-theme=Night] {--sheet:#18231f; --text:#f4eddc; --rule:#42524a; --quiet:#c3ccc6; --highlight:#5d502a; color-scheme: dark;}
 .reader :is(button,a) {min-width:40px; min-height:42px;}
@@ -217,7 +219,7 @@
 .readerBar, .readerBar div, .seek, .player, .panel header, .options {display:flex; align-items:center; gap:8px;}
 .readerBar {padding: 10px 4%; justify-content:space-between; border-bottom:1px solid var(--rule);}
 .readerBar strong {white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14px;}
-.viewport {overflow-y:auto; flex:1; overscroll-behavior: contain;}
+.viewport {overflow-y:auto; flex:1; min-height:0; overscroll-behavior: contain; touch-action:pan-y pinch-zoom;}
 .paper {max-width: 720px; margin:auto; padding: 44px 26px 84px; font-family:Georgia,serif; line-height:1.75; overflow-wrap:anywhere;}
 .paper small {font: 14px var(--sans); color:var(--quiet);}
 .paper h1 {font:400 2em/1.1 Georgia,serif; font-size:min(2em, 4rem); margin:12px 0 28px; color:inherit;}
@@ -226,15 +228,20 @@
 .illustration {display:block;max-width:100%;max-height:65dvh;object-fit:contain;margin:18px auto;}
 .paper span {cursor:text;}
 .paper span[data-active=true] {background:var(--highlight);}
-.paper canvas {display:block; width:100%; margin:16px 0;}
+.original {height:100%;display:flex;align-items:center;flex-direction:column;padding:8px;gap:6px;}
+.original>div {width:100%;min-height:0;flex:1;}
+.original canvas {display:block;width:100%;height:100%;object-fit:contain;}
 .reader .finish {font:600 14px var(--sans); padding:0 18px;}
-.controls {border-top:1px solid var(--rule); padding:12px 4% max(14px,env(safe-area-inset-bottom));}
+.controls {border-top:1px solid var(--rule); padding:3px 4% max(10px,env(safe-area-inset-bottom));}
 .controls small {display:block;text-align:center;}
 .seek {max-width:680px; margin:auto; font-size:12px; color:var(--quiet); gap:16px;}
-.seek input {flex:1; min-width:0; accent-color:#b57d19; cursor:pointer;}
-.player {justify-content:center; gap:15px; margin-top:8px;}
+.seek input {flex:1; min-width:0; height:36px; margin:0; accent-color:#b57d19; cursor:pointer;}
+.reader .seek select {font-size:14px;height:42px;}
+.player {display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:15px;margin:auto;max-width:470px;}
+.player button {font-size:14px;font-weight:600;min-height:46px;}
+.player svg {flex-shrink:0;}
 .player .play, .player .play:hover {width:48px; height:48px; color:#142620; background:#edbb3f; border-radius:50%!important;}
-.player select {font-size:14px; height:42px;}
+.optionLabel {font-weight:600;margin:0 0 8px;}
 .panel {margin:auto; padding:0; min-width:0; width:min(400px,92%); border:1px solid var(--rule); color:var(--text); background:var(--sheet);}
 .panel::backdrop {background:#0b1b1670;}
 .panel>div {padding:20px;display:grid; gap:18px;}
@@ -254,5 +261,19 @@
   .readerBar {padding:6px 2%;}
   .paper {padding: 26px 20px 48px;}
   .paper h1 {font-size:1.55em;}
-  .player select {margin:0 5px;}
+  .controls {padding-inline:2%;}
+  .seek {gap:9px;padding-inline:6px;}
+  .player button {font-size:13px; gap:3px;}
+}
+@media(max-width:360px) {
+  .player button {font-size:12px;}
+  .player button:not(.play) svg {width:15px;}
+}
+@media(max-height:450px) {
+  .readerBar {padding-block:0;}
+  .controls {padding-block:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+  .controls small,.controls .sync {width:100%;}
+  .seek {flex:1;min-width:250px;gap:6px;}
+  .player {width:310px;gap:3px;}
+  .player button {font-size:12px;gap:2px;}
 }

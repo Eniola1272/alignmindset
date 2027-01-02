@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, BookOpen, Bookmark, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, BookOpen, Bookmark, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Search, Trash2, Users, X } from "lucide-react";
+import { AddBook } from "./add-book";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { clearPosition, importableProgress, resume } from "@/lib/reader/sync";
 import { mergeShelf, pdfUrl, personalFormat } from "@/lib/reader/personal";
@@ -44,7 +45,6 @@ export function Shelf({books, invalid, profile, login}: {
   const [syncing, setSyncing] = useState("");
   const [offerImport, setOfferImport] = useState(false);
   const {enabled:autoSync} = useAutoSync(profile?.id);
-  const file = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -188,14 +188,7 @@ export function Shelf({books, invalid, profile, login}: {
 
   return <div className={s.shelf}>
     <ReaderHeader identity={profile?.identity} login={login}>
-        <input hidden type="file" accept=".pdf,application/pdf,.epub,application/epub+zip" ref={file} onChange={e => {
-          const input = e.target.files?.[0];
-          if (input) void add(input);
-          e.target.value = "";
-        }}/>
-        <button className={s.add} disabled={busy || !!syncing} title={profile?.pdfs && autoSync ? "Add a PDF or EPUB to your private cloud library" : "Add a PDF or EPUB to this device"} onClick={() => file.current?.click()}>
-          {profile?.pdfs && autoSync ? <CloudUpload size={18}/> : <Plus size={18}/>}{syncing ? "Syncing..." : "Add book"}
-        </button>
+      <AddBook cloud={!!(profile?.pdfs && autoSync)} busy={busy} syncing={!!syncing} add={add}/>
     </ReaderHeader>
     <div className={s.wrap}>
       {offerImport && <div className={s.importNotice}>

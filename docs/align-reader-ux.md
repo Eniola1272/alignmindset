@@ -63,11 +63,7 @@ an expert review, not a user study.
    recording and return via Discover; the query disappears. Preserve the last
    filter, query and scroll position per tab and reader, with a visible reset.
    Verify a second account and a fresh tab do not inherit the query.
-2. **Medium: show file destination before import.** The shelf upload hint uses a
-   hover title and a footer below the books. At 320 px even the cloud icon is
-   hidden. Make local versus cloud storage clear at the point of selection.
-   Check both sync settings with touch only, without scrolling to the footer.
-3. **Low: reduce the distance to the shelf.** At 390 px the three shortcut rows
+2. **Low: reduce the distance to the shelf.** At 390 px the three shortcut rows
    repeat menu destinations above the books. At 320 px Bookmarked wraps onto
    a row by itself. Compare a compact shortcut layout against the current one:
    keep search and all filters reachable and measure how far readers scroll
@@ -81,3 +77,23 @@ screen readers, 200% zoom and interrupted uploads. The local checks verified a
 saved guest bookmark, the mini-player staying mounted, a failed profile save
 followed by retry, profile-to-Activity consistency, guest progress import, and
 sign-out. They do not establish that audio remains audible on a locked phone.
+
+## Android feedback follow-up
+
+Applied the master prompt to three reported journeys: import, turning pages, and
+listening while viewing an original PDF. This was a focused pass, not a new
+end-to-end accessibility or physical-device audit.
+
+| Priority and report | Change | Verification |
+| --- | --- | --- |
+| High: Chrome on Samsung A06 offered media but not the expected books. | The Add book dialog shows the storage destination. Separate PDF and EPUB choices request Downloads where supported or use a single document MIME. Browse all files omits filters. The parser still validates the selected book. | Checked chooser filters, invalid image rejection, and a simulated Downloads picker with an extensionless PDF. The native Samsung picker was not reproduced. |
+| Medium: swiping and scrolling did not change pages on Redmi 14C. | Swipe left/right for next/previous in both modes. Scroll mode also turns on a new vertical gesture at the bottom/top. Book mode keeps vertical movement within the current page. | Reproduced the old behavior. Checked touch, keyboard, wheel inertia, long text, EPUB sections, reload and bookmarks in local Chrome. |
+| High: controls skipped sentences instead of pages, and Play hid the PDF on Tecno Pop 7 Pro. | Page or chapter buttons now flank Play. Sentence steps for these books are in Reading settings. Full page and Reading text share narration. | Reproduced the view switch. With simulated speech, checked playback across a page, view changes without restarting, and a textless page with narration disabled. Checked fit at 320x640, 390x840, 740x345, 768x1024 and 1360x820. |
+
+**Retest on devices after deployment:** Use a local, non-sensitive PDF in
+Downloads. Try both PDF and Browse all files, cancel and retry. Check the
+destination with sync on and off. On a long text page scroll to the last line,
+then swipe up again. Reverse, switch to Book, and check horizontal turns.
+Listen in Full page across a page break, switch to Reading text, then reopen a
+bookmark. Confirm audible speech, actual folder availability and pinch zoom on
+the three reported phones. Image-only scans still require OCR.

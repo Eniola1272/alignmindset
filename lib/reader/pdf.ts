@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { get, set, entries, del, createStore } from "idb-keyval";
 import { readState, type Book } from "./model";
-import { pdfBucket, pdfId, pdfMaxBytes, pdfUrl, personalBookId, personalFormat, personalMime } from "./personal";
+import { importFormat, pdfBucket, pdfId, pdfUrl, personalBookId, personalFormat, personalMime } from "./personal";
 import { localId } from "./sync";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
@@ -60,17 +60,19 @@ export async function renderPage(doc: PDFDocumentProxy, number: number, width: n
 
 export async function importBook(file: File, user?: string) {
   const {store, files} = stores(user);
-  if (!file.size || file.size > pdfMaxBytes || !/\.(pdf|epub)$/i.test(file.name)) {
+  const format = importFormat(file);
+  if (!format) {
     throw new Error("Select a PDF or EPUB of up to 50 MB.");
   }
-  if (/\.epub$/i.test(file.name)) {
+  const title = file.name.replace(/\.(pdf|epub)$/i,"") || "Untitled";
+  if (format === "epub") {
     const {openEpub} = await import("./epub");
     const epub = await openEpub(file);
     try {
       const id = await personalBookId(file,"epub");
       const book:Book = {
         id,kind:"local",pages:epub.sections.length,cover:await epub.cover(),
-        title:epub.title || file.name.slice(0,-5) || "Untitled",author:epub.author || "Personal EPUB"
+        title:epub.title || title,author:epub.author || "Personal EPUB"
       };
       await set("blob:"+id,file,files);
       await set(id,book,store);
@@ -84,7 +86,7 @@ export async function importBook(file: File, user?: string) {
     const metadata = await doc.getMetadata();
     const info = metadata.info as {Title?: string; Author?: string};
     const book: Book = {
-      id, title: info.Title?.trim() || file.name.slice(0, -4), cover,
+      id, title: info.Title?.trim() || title, cover,
       author: info.Author?.trim() || "Personal PDF", kind: "local", pages: doc.numPages
     };
     await set("blob:" + id, file, files);
