@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReaderHeader } from "./reader-header";
+import { Hint } from "./hint";
 import { ChevronLeft, ChevronRight, Headphones, Search, Shuffle, X } from "lucide-react";
 import { audiobook, audiobooks, findAudio, runtime } from "@/lib/reader/audio";
 import { resume } from "@/lib/reader/sync";
@@ -47,9 +48,9 @@ export function Discover({profile}:{profile:ReaderProfile | null}) {
           <p>{picks[index][1]}</p>
           <div className={s.carousel}>
             <Link className={s.gold} href={"/library/"+featured.id}>Listen now</Link>
-            <button title="Previous pick" onClick={() => setIndex((index+picks.length-1)%picks.length)}><ChevronLeft size={19}/></button>
+            <Hint label="Previous pick"><button onClick={() => setIndex((index+picks.length-1)%picks.length)}><ChevronLeft size={19}/></button></Hint>
             <span>{index+1} / {picks.length}</span>
-            <button title="Next pick" onClick={() => setIndex((index+1)%picks.length)}><ChevronRight size={19}/></button>
+            <Hint label="Next pick"><button onClick={() => setIndex((index+1)%picks.length)}><ChevronRight size={19}/></button></Hint>
           </div>
         </div>
       </section>

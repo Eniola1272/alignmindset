@@ -207,6 +207,8 @@
   .filters button {font-size:12px;}
 }
 
+.hint {z-index:1000;padding:7px 11px;border-radius:6px;max-width:230px;background:#102d27;color:white;font:500 13px/1.4 var(--sans);box-shadow:0 3px 14px #0002;}
+.hint svg {fill:#102d27;}
 .reader {height:100dvh; min-height:0; display:flex; flex-direction:column; --sheet:#faf6eb;}
 /* A successful shelf import should not cover playback after opening the book. */
 :global(main):has(.reader) ~ :global(.toastViewport) :global(.toast-success) {display:none;}
@@ -231,6 +233,20 @@
 .original {height:100%;display:flex;align-items:center;flex-direction:column;padding:8px;gap:6px;}
 .original>div {width:100%;min-height:0;flex:1;}
 .original canvas {display:block;width:100%;height:100%;object-fit:contain;}
+.flow {position:relative;overflow-anchor:none;}
+.flow>div {position:absolute;inset:0 0 auto;}
+.flow .paper {padding-block:0;display:flow-root;}
+.flow>div:first-child[data-index="0"] .paper {padding-top:26px;}
+.viewport {container-type:size;}
+.flow .original {height:100cqh;min-height:140px;}
+.flow .finish {margin-bottom:24px;}
+.loadingPage {min-height:60dvh;padding:32px;text-align:center;color:var(--quiet);}
+.panel .options button {padding:5px 7px;font-size:14px;line-height:1.2;}
+.panel .options svg {flex-shrink:0;}
+.panel>div {grid-template-columns:minmax(0,1fr);}
+.panel label {min-width:0;}
+.panel .options button {gap:5px;}
+.readerBar a {flex-shrink:0;}
 .reader .finish {font:600 14px var(--sans); padding:0 18px;}
 .controls {border-top:1px solid var(--rule); padding:3px 4% max(10px,env(safe-area-inset-bottom));}
 .controls small {display:block;text-align:center;}
@@ -244,7 +260,7 @@
 .optionLabel {font-weight:600;margin:0 0 8px;}
 .panel {margin:auto; padding:0; min-width:0; width:min(400px,92%); border:1px solid var(--rule); color:var(--text); background:var(--sheet);}
 .panel::backdrop {background:#0b1b1670;}
-.panel>div {padding:20px;display:grid; gap:18px;}
+.panel>div:first-child {padding:20px;display:grid; gap:18px;}
 .panel header {justify-content:space-between; font-weight:700; font-size:18px;}
 .panel select {display:block; width:100%; margin-top:8px; padding:10px; border:1px solid var(--rule);}
 .options {justify-content:space-between;}

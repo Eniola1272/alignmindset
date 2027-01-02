@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, BookOpenText, Menu, UserRound, X } from "lucide-react";
 import type { ReaderIdentity } from "@/lib/reader/identity";
 import { SignIn } from "./account";
+import { Hint } from "./hint";
 import s from "./reader.module.css";
 
 const pages = [
@@ -38,8 +39,8 @@ export function ReaderHeader({identity, children, login}: {
 
   return <header className={s.nav}>
     <div className={s.wrap}>
-      <button className={s.menuButton} title="Reader menu" aria-label="Reader menu" aria-haspopup="dialog"
-        onClick={() => menu.current?.showModal()}><Menu size={22}/></button>
+      <Hint label="Reader menu"><button className={s.menuButton} aria-haspopup="dialog"
+        onClick={() => menu.current?.showModal()}><Menu size={22}/></button></Hint>
       <Link href="/library" className={s.logo}><BookOpenText size={29}/>Align Reader</Link>
       <nav aria-label="Reader">{links}
         <Link href="/books">Bookstore <ArrowUpRight size={15}/></Link>
@@ -47,10 +48,10 @@ export function ReaderHeader({identity, children, login}: {
       <div className={s.tools}>
         {children}
         {!identity && path === "/library" ? <SignIn login={login}/> :
-          <Link className={s.profileLink} href="/library/profile" prefetch={false}
-            aria-label="My profile" title="My profile" aria-current={path === "/library/profile" ? "page" : undefined}>
+          <Hint label="My profile"><Link className={s.profileLink} href="/library/profile" prefetch={false}
+            aria-current={path === "/library/profile" ? "page" : undefined}>
             <Avatar identity={identity}/>
-          </Link>}
+          </Link></Hint>}
       </div>
     </div>
     <dialog ref={menu} className={s.menu} aria-label="Reader menu"

@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { Epub, Chapter } from "@/lib/reader/epub";
 import {
-  ArrowLeft, Bookmark, BookMarked, ChevronLeft, ChevronRight, Check, FileText, BookOpen, Rows3,
+  ChevronDown, Bookmark, BookMarked, ChevronLeft, ChevronRight, Check, FileText, BookOpen, Rows3,
   ListTree, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, X
 } from "lucide-react";
-import { first, progress, readingVoice, samePlace, sentences, type Book, type Place } from "@/lib/reader/model";
+import { first, progress, readingVoice, samePlace, type Place } from "@/lib/reader/model";
 import { localId, positionWriter, resume, type SyncState } from "@/lib/reader/sync";
-import type { ReaderProfile } from "@/lib/reader/positions";
+import { cleanText, pageSource, pauseAfter } from "@/lib/reader/flow";
+import type { Current, TextSession } from "./audio-session";
+import { ReadingSurface } from "./reading-surface";
+import { MiniPlayer } from "./mini-player";
+import { Hint } from "./hint";
+import a from "./audio.module.css";
 import { useActivity } from "./use-activity";
-import { usePageTurns } from "./use-page-turns";
 import type { ReadingMode, Turn } from "@/lib/reader/navigation";
 import s from "./reader.module.css";
 
@@ -20,19 +24,13 @@ type Preferences = {
   theme: "Paper" | "Light" | "Night"; size: number; rate: number; voice: string;
   mode: ReadingMode; original: boolean;
 };
-const defaults: Preferences = { theme: "Paper", size: 21, rate: 1, voice: "", mode:"scroll", original:false };
+const defaults: Preferences = { theme: "Paper", size: 21, rate: 1.15, voice: "", mode:"scroll", original:false };
 
-function Illustration({image,alt}:{image:Blob;alt?:string}) {
-  const [url,setUrl] = useState("");
-  useEffect(()=>{
-    const src = URL.createObjectURL(image);
-    setUrl(src);
-    return ()=>URL.revokeObjectURL(src);
-  },[image]);
-  return url ? <img className={s.illustration} src={url} alt={alt ?? ""}/> : null;
-}
-
-export function Reader({id, initial, profile}: {id: string; initial?: Book; profile: ReaderProfile | null}) {
+export function Reader(props:TextSession & {mini:boolean; close:()=>void; report:(state:Current)=>void}) {
+  // Preserve the open document and its sync queue across library route changes.
+  const [{id,initial,profile}] = useState(props);
+  const {mini,close,report} = props;
+  const [jump,setJump] = useState(0);
   const writer = useRef<ReturnType<typeof positionWriter> | null>(null);
   const [sync, setSync] = useState<SyncState>("saved");
   const last = useRef(first);
@@ -42,7 +40,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   const [epub,setEpub] = useState<Epub>();
   const [chapter,setChapter] = useState<Chapter>();
   const fragment = useRef<string | undefined>(undefined);
-  const landAtEnd = useRef(false);
+  const source = useMemo(()=>book && pageSource(book,doc,epub),[book,doc,epub]);
   const [record, setRecord] = useState(first);
   const [ready, setReady] = useState(false);
   const [prefs, setPrefs] = useState(defaults);
@@ -57,17 +55,13 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [storageError, setStorageError] = useState(false);
-  const paper = useRef<HTMLDivElement>(null);
-  const view = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const manualScroll = useRef(false);
   const {page, sentence, marks} = record;
   const loaded = ready && loadedPage === page;
   const text = loaded ? groups.flat() : [];
   const current = text[sentence] || "";
   const pages = book?.pages || 1;
   const showOriginal = !!doc && loaded && (prefs.original || !text.length);
-  const turns = usePageTurns(page, prefs.mode, turn);
   const here = (mark:Place)=>mark.page===page && (chapter ? chapter.locate(mark) : mark.sentence)===sentence;
   const marked = marks.some(here);
   const unit = epub ? "Section" : "Page";
@@ -80,7 +74,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     epub.progress(page,sentence,text.length) : progress(record, pages, text.length);
   const {speaking, failed: activityFailed} = useActivity({
     book: id, user: profile?.id, cloud: !!profile && !!initial, page, playing, finished: position === 100,
-    blocked: !loaded || !!error || !!panel || sync === "conflict" || (!!epub && !chapter)
+    blocked: (mini && !playing) || !loaded || !!error || !!panel || sync === "conflict" || (!!epub && !chapter)
   });
 
   useEffect(() => {
@@ -98,10 +92,6 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
       setSupported(true);
       update();
       speech.addEventListener("voiceschanged", update);
-      if (new URLSearchParams(location.search).has("listen")) {
-        setPlaying(true);
-        window.history.replaceState(window.history.state, "", location.pathname);
-      }
     }
     if (initial?.kind === "essay") {
       setReady(true);
@@ -128,40 +118,19 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   }, [id, initial, profile, prefsKey]);
 
   useEffect(() => {
-    if (!ready || !book) return;
+    if (!ready || !source) return;
     let live = true;
-    async function extract() {
-      if (epub) {
-        const part = await epub.read(page);
-        if (!live) return;
-        const target = fragment.current;
-        const end = landAtEnd.current;
-        fragment.current = undefined;
-        setChapter(part);
-        setGroups(part.blocks.map(block=>block.parts));
-        setRecord(prev=>({...prev,anchor:undefined,sentence:end ? Math.max(0,part.anchors.length-1) : target ?
-          Math.min(part.targets.get(target) ?? 0,Math.max(0,part.anchors.length-1)) : part.locate(prev)}));
-        setLoadedPage(page);
-        return;
-      }
-      let paragraphs = book?.paragraphs ?? [];
-      if (doc) {
-        const source = await doc.getPage(page + 1);
-        const content = await source.getTextContent();
-        const lines = content.items.flatMap(item => "str" in item ? [item.str + (item.hasEOL ? "\n" : "")] : []).join(" ");
-        paragraphs = lines.replace(/-\s*\n\s*(?=[a-z])/g, "")
-          .split(/(?<=[.!?])\s*\n/).map(line => line.replace(/\s+/g, " ").trim());
-      }
+    source(page).then(({groups,chapter})=>{
       if (!live) return;
-      const result = paragraphs.map(sentences).filter(group => group.length);
-      const count = result.flat().length;
-      setGroups(result);
-      const end = landAtEnd.current;
-      setRecord(prev => ({...prev, sentence: end ? Math.max(0,count-1) : Math.min(prev.sentence, Math.max(0, count - 1))}));
-      if (!count) setPlaying(false);
+      const target = fragment.current;
+      fragment.current = undefined;
+      setChapter(chapter);
+      setGroups(groups);
+      const max = Math.max(0,groups.flat().length-1);
+      setRecord(prev=>({...prev,anchor:undefined,sentence:chapter && target ?
+        Math.min(chapter.targets.get(target) ?? 0,max) : chapter?.locate(prev) ?? Math.min(prev.sentence,max)}));
       setLoadedPage(page);
-    }
-    extract().catch(() => {
+    }).catch(() => {
       if (!live) return;
       if (epub) {
         setChapter(undefined);
@@ -172,7 +141,7 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
       } else setError("This page could not be read. Try opening the PDF again.");
     });
     return () => { live = false; };
-  }, [ready, book, doc, epub, page]);
+  }, [ready, source, epub, page]);
 
   useEffect(() => {
     if (!profile || !initial) return;
@@ -203,11 +172,12 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     const saved = {...record, anchor:chapter?.anchors[record.sentence], percent: position,
       updated: changed ? Date.now() : previous.updated};
     last.current = saved;
+    report({id,user:profile?.id,state:saved});
     try {
       localStorage.setItem("reader:v1:" + localId(id, profile?.id), JSON.stringify(saved));
       if (changed) writer.current?.save(saved);
     } catch { setStorageError(true); }
-  }, [id, loaded, book, position, record, profile,chapter,epub]);
+  }, [id, loaded, book, position, record, profile,chapter,epub,report]);
 
   useEffect(() => {
     if (ready) {
@@ -215,82 +185,32 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     }
   }, [ready, prefs, prefsKey]);
 
-  useEffect(() => {
-    if (!showOriginal || !doc) return;
-    let live = true;
-    import("@/lib/reader/pdf").then(m => m.renderPage(doc, page, 1480)).then(canvas => {
-      if (live) paper.current?.replaceChildren(canvas);
-    }).catch(() => {
-      if (!live) return;
-      setNotice("Unable to display the PDF page.");
-      setPrefs(prev=>({...prev,original:false}));
-    });
-    return () => { live = false; };
-  }, [showOriginal, doc, page]);
+  const track = useCallback((place:Place)=>{
+    fragment.current = undefined;
+    setRecord(prev=>samePlace(prev,place) ? prev : {...prev,...place,anchor:undefined,percent:0});
+  },[]);
 
   useEffect(() => {
-    if (!loaded || !view.current) return;
-    const area = view.current;
-    const target = area.querySelector<HTMLElement>("[data-active=true]");
-    if (landAtEnd.current) {
-      landAtEnd.current = false;
-      area.scrollTop = area.scrollHeight;
-      return;
-    }
-    if (manualScroll.current) return;
-    if ((!sentence && !playing) || showOriginal) area.scrollTop = 0;
-    else if (target) {
-      const top = target.getBoundingClientRect().top - area.getBoundingClientRect().top;
-      if (!playing || top < 0 || top > area.clientHeight * .72) {
-        area.scrollTop += top - area.clientHeight * .25;
-      }
-    }
-  }, [sentence, page, loaded, playing, showOriginal, prefs.size]);
-
-  useEffect(() => {
-    const area = view.current;
-    if (!area || !loaded || playing || showOriginal) return;
-    let timer: ReturnType<typeof setTimeout>;
-    function track() {
-      if (!area || !manualScroll.current) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (!manualScroll.current) return;
-        const line = area.getBoundingClientRect().top + area.clientHeight * .24;
-        const spans = Array.from(area.querySelectorAll("[data-active]"));
-        const n = spans.findIndex(span => span.getBoundingClientRect().bottom > line);
-        const next = area.scrollTop < 8 ? 0 : n;
-        if (next >= 0) setRecord(r => r.percent === 100 || r.sentence === next ? r : {...r, sentence: next});
-      }, 120);
-    }
-    area.addEventListener("scroll", track);
-    return () => {
-      area.removeEventListener("scroll", track);
-      clearTimeout(timer);
-      manualScroll.current = false;
-    };
-  }, [loaded, playing, showOriginal, page]);
-
-  useEffect(() => {
-    // Skip decorative cover leaves and other textless sections during narration.
-    if (!epub || !playing || !loaded || current || !chapter) return;
+    if (!playing || !loaded || current || (epub && !chapter)) return;
+    // Skip cover leaves and scans, without losing their original page in the book.
     if (page+1 < pages) setRecord(r=>({...r,page:page+1,sentence:0,percent:0}));
     else {
       setPlaying(false);
-      setRecord(r=>({...r,percent:100}));
+      setNotice("No more readable text. Image-only pages need text recognition.");
     }
   },[epub,playing,loaded,current,chapter,page,pages]);
 
   useEffect(() => {
     if (!playing || !current || !supported || !loaded) return;
     const speech = window.speechSynthesis;
-    const utterance = new SpeechSynthesisUtterance(current);
+    const utterance = new SpeechSynthesisUtterance(cleanText(current));
+    let timer:ReturnType<typeof setTimeout> | undefined;
     utterance.rate = prefs.rate;
     utterance.voice = voice;
     utterance.lang = utterance.voice?.lang || "en";
     let live = true;
     utterance.onstart = () => { if (live) speaking.current = true; };
-    utterance.onend = () => {
+    function advance() {
       if (!live) return;
       speaking.current = false;
       if (sentence + 1 < text.length) {
@@ -302,6 +222,13 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
         setPlaying(false);
       }
     };
+    utterance.onend = () => {
+      if (!live) return;
+      speaking.current = false;
+      let count = 0;
+      const paragraph = groups.some(group=>(count+=group.length)===sentence+1);
+      timer = setTimeout(advance,pauseAfter(current,paragraph,prefs.rate));
+    };
     utterance.onerror = () => {
       if (!live) return;
       speaking.current = false;
@@ -309,27 +236,28 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
       setNotice("Speech stopped. Tap play or try another voice in settings.");
     };
     speech.speak(utterance);
-    return () => { live = false; speaking.current = false; speech.cancel(); };
-  }, [playing, current, prefs.rate, voice, page, sentence, pages, text.length, supported, loaded, speaking]);
+    return () => {
+      live = false;
+      speaking.current = false;
+      if (timer !== undefined) clearTimeout(timer);
+      else speech.cancel();
+    };
+  }, [playing, current, prefs.rate, voice, page, sentence, pages, text.length, supported, loaded, speaking, groups]);
 
   function go(to: Place, target?:string) {
-    manualScroll.current = false;
-    landAtEnd.current = false;
+    setJump(n=>n+1);
     setNotice("");
     const same = loaded && page === to.page;
     fragment.current = same ? undefined : target;
     const next = same && chapter ? target ?
       Math.min(chapter.targets.get(target) ?? 0,Math.max(0,text.length-1)) : chapter.locate(to) : to.sentence;
-    if (same && next===sentence && !next && view.current) view.current.scrollTop=0;
     setRecord(r => ({...r, page: to.page, sentence: next, anchor:same ? undefined : to.anchor, percent: 0}));
   }
 
-  function turn(direction:Turn, fromEdge = false) {
+  function turn(direction:Turn) {
     const next = page + direction;
     if (!loaded || error || panel || next < 0 || next >= pages) return;
-    // Scrolling back lands at the end of the preceding text, unlike an explicit page jump.
     go({page:next, sentence:0});
-    landAtEnd.current = fromEdge && direction < 0 && !playing && !showOriginal;
   }
 
   function bookmark() {
@@ -345,7 +273,6 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
   function togglePlay() {
     setNotice("");
     if (!playing && record.percent === 100) go({page: 0, sentence: 0});
-    manualScroll.current = false;
     setPlaying(!playing);
   }
 
@@ -358,61 +285,56 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
     if (activeTopic>=0) dialog.current?.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({block:"center"});
   },[activeTopic]);
 
-  let index = 0;
+  useEffect(()=>{
+    if (mini) setPanel(null);
+    if (!mini && new URLSearchParams(location.search).has("listen") && supported) {
+      setPlaying(true);
+      window.history.replaceState(window.history.state,"",location.pathname);
+    }
+  },[mini,supported]);
   const step = pages > 1 ? epub ? "chapter" : "page" : "sentence";
   const previous = "Previous " + step, next = "Next " + step;
   const speed = <select title="Narration speed" aria-label="Narration speed" value={prefs.rate}
     onChange={e => setPrefs({...prefs,rate:+e.target.value})}>
-    {[.75,1,1.25,1.5,1.75,2].map(n => <option key={n} value={n}>{n}x</option>)}
+    {[.75,1,1.1,1.15,1.25,1.4,1.5,1.75,2,2.5,3].map(n => <option key={n} value={n}>{n}x</option>)}
   </select>;
+  const canPlay = supported && sync!=="conflict" && (!!current || (loaded && page+1<pages && (!!doc || !!chapter)));
+  const canBack = loaded && (pages>1 ? page>0 : sentence>0);
+  const canNext = loaded && (pages>1 ? page+1<pages : sentence+1<text.length);
+  const back = ()=>pages>1 ? turn(-1) : go({page,sentence:sentence-1});
+  const forward = ()=>pages>1 ? turn(1) : go({page,sentence:sentence+1});
+  if (mini) return <div className={a.dock}><MiniPlayer id={id} title={book?.title ?? "Align Reader"} cover={book?.cover}
+    status={error || notice || (sync==="conflict" ? "Choose a saved position" : !ready ? "Opening book..." :
+      record.percent===100 ? "Finished" : (pages>1 ? unit+" "+(page+1) : "Sentence "+(sentence+1))+" · "+position+"%")}
+    progress={position} playing={playing} disabled={!playing && !canPlay} toggle={togglePlay} step={step}
+    back={canBack ? back : undefined} next={canNext ? forward : undefined} close={close}/></div>;
   return <div className={s.reader} data-theme={prefs.theme}>
     <header className={s.readerBar}>
-      <Link href="/library" prefetch={false} aria-label="Library"><ArrowLeft size={19}/><span>Library</span></Link>
+      <Hint label="Minimize to library"><Link href="/library" prefetch={false}><ChevronDown/><span>Minimize</span></Link></Hint>
       <strong>{book?.title ?? "Align Reader"}</strong>
       <div>
-        {doc && <button disabled={!text.length} title={prefs.original ? "Show reading text" : "Original PDF"}
-          aria-label={prefs.original ? "Show reading text" : "Original PDF"} aria-pressed={prefs.original}
-          onClick={() => {manualScroll.current=false;setPrefs({...prefs,original:!prefs.original});}}><FileText/></button>}
-        {epub && <button title="Contents" aria-label="Contents" onClick={()=>setPanel("contents")}><ListTree/></button>}
-        <button title={marked ? "Remove bookmark" : "Bookmark position"} disabled={!loaded || (!!epub && !chapter)} aria-pressed={marked} onClick={bookmark}><Bookmark fill={marked ? "currentColor" : "none"}/></button>
-        <button title="Bookmarks" onClick={() => setPanel("marks")}><BookMarked/></button>
-        <button title="Reading settings" onClick={() => {manualScroll.current=false;setPanel("settings");}}><Settings2/></button>
+        {doc && <Hint label={prefs.original ? "Show reading text" : "Show original PDF"}>
+          <button disabled={!text.length} aria-pressed={prefs.original}
+            onClick={() => setPrefs({...prefs,original:!prefs.original})}><FileText/></button></Hint>}
+        {epub && <Hint label="Contents"><button onClick={()=>setPanel("contents")}><ListTree/></button></Hint>}
+        <Hint label={marked ? "Remove bookmark" : "Bookmark position"}>
+          <button disabled={!loaded || (!!epub && !chapter)} aria-pressed={marked} onClick={bookmark}><Bookmark fill={marked ? "currentColor" : "none"}/></button>
+        </Hint>
+        <Hint label="Bookmarks"><button onClick={() => setPanel("marks")}><BookMarked/></button></Hint>
+        <Hint label="Reading settings"><button onClick={() => setPanel("settings")}><Settings2/></button></Hint>
       </div>
     </header>
-    <div className={s.viewport} data-reading-area ref={view} tabIndex={0} {...turns}
-      onWheel={e => { manualScroll.current = !playing; turns.onWheel(e); }}
-      onTouchMove={() => { manualScroll.current = !playing; }}
-      onKeyDown={e => {
-        if (["PageDown","PageUp","ArrowDown","ArrowUp","Home","End"," "].includes(e.key)) manualScroll.current = !playing;
-        turns.onKeyDown(e);
-      }}>
-      <article className={showOriginal ? s.original : s.paper} style={{fontSize: prefs.size}}>
-        {error ? <p role="alert">{error}</p> : !loaded ? <p role="status">{ready ? "Loading page..." : "Opening book..."}</p> :
-        showOriginal ? <>
-          <div ref={paper} role="img" aria-label={"PDF page " + (page + 1)} />
-        </> : <>
-          {page === 0 && <><small>{book?.author}</small><h1>{book?.title}</h1></>}
-          {epub && page>0 && <small>Section {page+1} of {pages}</small>}
-          {epub && !text.length && !chapter?.blocks.some(b=>b.image) && <p>No readable text in this section.</p>}
-          {groups.map((group, i) => {
-            const block = chapter?.blocks[i];
-            if (block?.image) return <Illustration key={page+":"+i} image={block.image} alt={block.alt}/>;
-            const Tag = block?.heading ? "h2" : "p";
-            return <Tag key={i}>{group.map(part => {
-              const n = index++;
-              return <span key={n} data-active={n === sentence} onClick={() => {
-                if (!window.getSelection()?.toString()) go({page, sentence:n});
-              }}>{part} </span>;
-            })}</Tag>;
-          })}
-        </>}
-        {loaded && !error && (!epub || chapter) && page === pages - 1 && (record.percent === 100 ?
+    {error ? <p role="alert" className={s.paper}>{error}</p> : ready && book && source ?
+      <ReadingSurface key={[prefs.original,prefs.size,prefs.mode].join(":")}
+        book={book} doc={doc} source={source} page={page} sentence={sentence}
+        original={prefs.original} continuous={prefs.mode==="scroll" && pages>1} size={prefs.size}
+        jump={jump} playing={playing} go={go} turn={turn} track={track}
+        finish={record.percent===100 ?
           <Link href="/library" className={s.finish}><Check size={17}/>Finished · Back to shelf</Link> :
-          <button className={s.finish} onClick={() => {setPlaying(false);setRecord({...record, percent: 100});}}><Check size={17}/>Mark as finished</button>)}
-      </article>
-    </div>
+          <button className={s.finish} onClick={() => {setPlaying(false);go({page:pages-1,sentence:page===pages-1 ? sentence : 0});setRecord(r=>({...r,percent:100}));}}><Check size={17}/>Mark as finished</button>}/>
+      : <p role="status" className={s.paper}>Opening book...</p>}
     {ready && !error && <footer className={s.controls} aria-busy={!loaded}>
-      {showOriginal && !text.length && <small role="status">No readable text on this page. Audio is unavailable here.</small>}
+      {showOriginal && !text.length && <small role="status">No readable text here. {page+1<pages ? "Play skips this page." : "Audio unavailable."}</small>}
       {activityFailed && <small role="status">Readerboard could not save activity. Retrying...</small>}
       {sync === "conflict" && <div className={s.sync} role="alert">
         Progress and bookmarks differ. Keep:
@@ -432,24 +354,20 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
         {speed}
       </div>
       <div className={s.player} data-reading-area>
-        <button disabled={pages > 1 ? !page : !sentence} title={previous} aria-label={previous}
-          onClick={() => pages > 1 ? turn(-1) : go({page,sentence:sentence-1})}>
-          <ChevronLeft/>{previous}
-        </button>
-        <button className={s.play} disabled={(!current && !(epub && chapter && page+1<pages)) || !supported} title={playing ? "Pause" : "Read aloud"} onClick={togglePlay}>
-          {playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
-        </button>
-        <button disabled={pages > 1 ? page+1 >= pages : sentence+1 >= text.length} title={next} aria-label={next}
-          onClick={() => pages > 1 ? turn(1) : go({page,sentence:sentence+1})}>
-          {next}<ChevronRight/>
-        </button>
+        <button disabled={!canBack} onClick={back}><ChevronLeft/>{previous}</button>
+        <Hint label={playing ? "Pause" : "Read aloud"}>
+          <button className={s.play} disabled={!playing && !canPlay} onClick={togglePlay}>
+            {playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
+          </button>
+        </Hint>
+        <button disabled={!canNext} onClick={forward}>{next}<ChevronRight/></button>
       </div>
     </footer>}
     <dialog className={s.panel} aria-label={panelTitle} ref={dialog} onClose={() => setPanel(null)} onClick={e => {
       if (e.target === dialog.current) setPanel(null);
     }}>
       <div>
-        <header>{panelTitle}<button title="Close" onClick={() => setPanel(null)}><X/></button></header>
+        <header>{panelTitle}<Hint label="Close"><button onClick={() => setPanel(null)}><X/></button></Hint></header>
         {panel === "contents" ? <div className={s.contents}>
           {epub?.toc.map((topic,i)=><button key={i} aria-current={i===activeTopic ? "location" : undefined}
             onClick={()=>{go({page:topic.page,sentence:0},topic.fragment);setPanel(null);}}>
@@ -464,11 +382,11 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
           {pages > 1 && <div role="group" aria-label="Page navigation">
             <div className={s.optionLabel}>Page navigation</div>
             <div className={s.options}>
-              <button aria-pressed={prefs.mode==="scroll"} onClick={()=>setPrefs({...prefs,mode:"scroll"})}><Rows3/>Scroll</button>
+              <button aria-pressed={prefs.mode==="scroll"} onClick={()=>setPrefs({...prefs,mode:"scroll"})}><Rows3/>Continuous scroll</button>
               <button aria-pressed={prefs.mode==="book"} onClick={()=>setPrefs({...prefs,mode:"book"})}><BookOpen/>Book</button>
             </div>
           </div>}
-          {doc && text.length>0 && <div className={s.options} role="group" aria-label="PDF view">
+          {doc && <div className={s.options} role="group" aria-label="PDF view">
             <button aria-pressed={!prefs.original} onClick={()=>setPrefs({...prefs,original:false})}>Reading text</button>
             <button aria-pressed={prefs.original} onClick={()=>setPrefs({...prefs,original:true})}>Full page</button>
           </div>}
@@ -476,15 +394,16 @@ export function Reader({id, initial, profile}: {id: string; initial?: Book; prof
             <button key={theme} aria-pressed={theme === prefs.theme} onClick={() => setPrefs({...prefs,theme})}>{theme}</button>
           )}</div>
           {!showOriginal && <div className={s.options}>
-            <button title="Smaller text" disabled={prefs.size <= 15} onClick={() => setPrefs({...prefs,size:prefs.size-2})}><Minus/></button>
+            <Hint label="Smaller text"><button disabled={prefs.size <= 15} onClick={() => setPrefs({...prefs,size:prefs.size-2})}><Minus/></button></Hint>
             Text · {prefs.size}px
-            <button title="Larger text" disabled={prefs.size >= 33} onClick={() => setPrefs({...prefs,size:prefs.size+2})}><Plus/></button>
+            <Hint label="Larger text"><button disabled={prefs.size >= 33} onClick={() => setPrefs({...prefs,size:prefs.size+2})}><Plus/></button></Hint>
           </div>}
           {pages>1 && !!text.length && <div className={s.options}>
-            <button disabled={!sentence} title="Previous sentence" onClick={() => go({page,sentence:sentence-1})}><SkipBack/></button>
+            <Hint label="Previous sentence"><button disabled={!sentence} onClick={() => go({page,sentence:sentence-1})}><SkipBack/></button></Hint>
             Sentence {sentence+1} / {text.length}
-            <button disabled={sentence+1>=text.length} title="Next sentence" onClick={() => go({page,sentence:sentence+1})}><SkipForward/></button>
+            <Hint label="Next sentence"><button disabled={sentence+1>=text.length} onClick={() => go({page,sentence:sentence+1})}><SkipForward/></button></Hint>
           </div>}
+          <label>Narration speed{speed}</label>
           <label>Reading voice<select value={voice?.voiceURI ?? "system"} onChange={e => setPrefs({...prefs,voice:e.target.value})}>
             <option value="system">Browser default (English)</option>
             {voices.map((v,i) => <option key={i} value={v.voiceURI}>{v.name} ({v.lang}){v.localService ? "" : " · Online"}</option>)}

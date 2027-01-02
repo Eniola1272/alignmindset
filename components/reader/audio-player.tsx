@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Bookmark, BookmarkCheck, Check, Headphones, Moon, Pause, Play, Plus, RotateCcw, RotateCw, SkipBack, SkipForward, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, BookmarkCheck, Check, ChevronDown, Headphones, Moon, Pause, Play, Plus, RotateCcw, RotateCw, SkipBack, SkipForward } from "lucide-react";
 import { ReaderHeader } from "./reader-header";
+import { MiniPlayer } from "./mini-player";
+import { Hint } from "./hint";
 import { audioProgress, clock, runtime } from "@/lib/reader/audio";
 import { first, samePlace, type Place, type RecordState } from "@/lib/reader/model";
 import { localId, positionWriter, resume, type SyncState } from "@/lib/reader/sync";
@@ -142,10 +144,11 @@ export function AudioPlayer({book, tracks, profile, mini, close, report}:Props) 
     save({...record,onShelf:true,marks:marked ? marks.filter(m => !samePlace(m,place)) : [...marks,place]});
   }
 
-  const play = <button className={s.play} disabled={conflict} onClick={toggle}
-    title={playing || waiting ? "Pause" : finished ? "Replay" : "Play"}>
+  const play = <Hint label={playing || waiting ? "Pause" : finished ? "Replay" : "Play"}>
+    <button className={s.play} disabled={conflict} onClick={toggle}>
     {playing || waiting ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}
-  </button>;
+    </button>
+  </Hint>;
   const audioNode = <audio ref={audio} preload="none"
     onLoadedMetadata={e => {
       const media = e.currentTarget;
@@ -191,14 +194,11 @@ export function AudioPlayer({book, tracks, profile, mini, close, report}:Props) 
 
   return <div className={mini ? s.dock : r.shelf}>
     {audioNode}
-    {mini ? <div className={s.bar}>
-      <img src={book.cover} alt=""/>
-      <Link href={"/library/"+book.id} prefetch={false}><b>{book.title}</b>
-        <span>{error || (conflict ? "Choose a saved position" : track.title+" · "+clock(seconds))}</span>
-      </Link>
-      {play}
-      <button title="Close player" onClick={close}><X/></button>
-    </div> : <>
+    {mini ? <MiniPlayer {...book} progress={record.percent} playing={playing || waiting} disabled={conflict}
+      toggle={toggle} close={close} step="track"
+      status={error || (conflict ? "Choose a saved position" : track.title+" · "+clock(seconds))}
+      back={page && !conflict ? ()=>start({page:page-1,sentence:0}) : undefined}
+      next={page+1<tracks.length && !conflict ? ()=>start({page:page+1,sentence:0}) : undefined}/> : <>
       <ReaderHeader identity={profile?.identity}/>
       <div className={s.player}>
         <section className={s.info}>
@@ -230,17 +230,19 @@ export function AudioPlayer({book, tracks, profile, mini, close, report}:Props) 
             <button onClick={()=>writer.current?.chooseRemote()}>Use cloud</button></div>}
           {sync === "offline" && <p role="status">Progress could not be synced.</p>}
           {activity.failed && <p role="status">Retrying activity sync...</p>}
-          <div className={s.status}><span>Track {page+1} of {book.pages}</span><span>{record.percent}% played</span></div>
+          <div className={s.status}><span>Track {page+1} of {book.pages}</span><span>{record.percent}% played</span>
+            <Hint label="Minimize player"><Link href="/library" className={s.minimize}><ChevronDown/>Minimize</Link></Hint>
+          </div>
           <h2>{track.title}</h2>
           <input className={s.range} aria-label="Track position" type="range" min={0} max={Math.floor(duration)}
             value={seconds} disabled={conflict} onChange={e => seek(Number(e.target.value))}/>
           <div className={s.status}><span>{clock(seconds)}</span><span>{clock(duration)}</span></div>
           <div className={s.transport}>
-            <button title="Previous track" disabled={!page || conflict} onClick={()=>start({page:page-1,sentence:0})}><SkipBack/></button>
-            <button title="Back 15 seconds" disabled={conflict} onClick={()=>seek(seconds-15)}><RotateCcw/></button>
+            <Hint label="Previous track"><button disabled={!page || conflict} onClick={()=>start({page:page-1,sentence:0})}><SkipBack/></button></Hint>
+            <Hint label="Back 15 seconds"><button disabled={conflict} onClick={()=>seek(seconds-15)}><RotateCcw/></button></Hint>
             {play}
-            <button title="Forward 30 seconds" disabled={conflict} onClick={()=>seek(seconds+30)}><RotateCw/></button>
-            <button title="Next track" disabled={page+1>=tracks.length || conflict} onClick={()=>start({page:page+1,sentence:0})}><SkipForward/></button>
+            <Hint label="Forward 30 seconds"><button disabled={conflict} onClick={()=>seek(seconds+30)}><RotateCw/></button></Hint>
+            <Hint label="Next track"><button disabled={page+1>=tracks.length || conflict} onClick={()=>start({page:page+1,sentence:0})}><SkipForward/></button></Hint>
           </div>
           {waiting && <p role="status">Buffering...</p>}
           {error && <p role="alert">{error} <button onClick={toggle}>Retry</button></p>}
@@ -251,8 +253,10 @@ export function AudioPlayer({book, tracks, profile, mini, close, report}:Props) 
             <label><Moon size={16}/><select aria-label="Sleep timer" value={sleep} onChange={e=>setSleep(Number(e.target.value))}>
               <option value="0">Sleep off</option>{[5,15,30,45,60].map(v=><option key={v} value={v}>{v} min</option>)}
             </select></label>
-            <button title={marked ? "Remove bookmark" : "Bookmark time"} disabled={conflict || (!marked && marks.length>=1000)}
-              onClick={bookmark}>{marked ? <BookmarkCheck/> : <Bookmark/>}</button>
+            <Hint label={marked ? "Remove bookmark" : "Bookmark time"}>
+              <button disabled={conflict || (!marked && marks.length>=1000)}
+                onClick={bookmark}>{marked ? <BookmarkCheck/> : <Bookmark/>}</button>
+            </Hint>
           </div>
           <div className={r.filters}>
             {["Chapters","Bookmarks"].map(name => <button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}>

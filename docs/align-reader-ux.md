@@ -87,13 +87,27 @@ end-to-end accessibility or physical-device audit.
 | Priority and report | Change | Verification |
 | --- | --- | --- |
 | High: Chrome on Samsung A06 offered media but not the expected books. | The Add book dialog shows the storage destination. Separate PDF and EPUB choices request Downloads where supported or use a single document MIME. Browse all files omits filters. The parser still validates the selected book. | Checked chooser filters, invalid image rejection, and a simulated Downloads picker with an extensionless PDF. The native Samsung picker was not reproduced. |
-| Medium: swiping and scrolling did not change pages on Redmi 14C. | Swipe left/right for next/previous in both modes. Scroll mode also turns on a new vertical gesture at the bottom/top. Book mode keeps vertical movement within the current page. | Reproduced the old behavior. Checked touch, keyboard, wheel inertia, long text, EPUB sections, reload and bookmarks in local Chrome. |
-| High: controls skipped sentences instead of pages, and Play hid the PDF on Tecno Pop 7 Pro. | Page or chapter buttons now flank Play. Sentence steps for these books are in Reading settings. Full page and Reading text share narration. | Reproduced the view switch. With simulated speech, checked playback across a page, view changes without restarting, and a textless page with narration disabled. Checked fit at 320x640, 390x840, 740x345, 768x1024 and 1360x820. |
+| Medium: swiping and scrolling did not change pages on Redmi 14C. | Continuous scroll replaces edge gestures. Book mode keeps vertical movement within the current page. Horizontal swipes work in both modes. | Checked a single touch gesture across a PDF boundary, jumping to page 70 of 80, Home/End, an EPUB bookmark and PDF reload in Chrome. |
+| High: controls skipped sentences instead of pages, and Play hid the PDF on Tecno Pop 7 Pro. | Page or chapter buttons flank Play. Sentence steps are in Reading settings. Full page and Reading text share narration. | With simulated speech, checked switching to the original PDF on page 9 and continuing to page 10. Checked hover and focus labels and settings at 320px. |
+
+### Continuous reading and listening
+
+Reading settings > Page navigation defaults to Continuous scroll. Nearby pages
+are rendered on demand. Reading text reflows extractable PDF text in memory;
+it does not rewrite the file or create an EPUB download. Full page keeps the
+original layout. Reading speed starts at 1.15x for new preferences. Saved speeds
+are retained. Check punctuation and pacing with a real voice on each device.
+
+Minimize returns to the shelf. The library layout owns one playback session.
+Opening a different book, closing the player or leaving the library ends it.
+Verified the same audio element survived minimize and expand. Simulated speech
+continued in the bar, and page/chapter changes, pause, resume and close worked.
+No lock-screen or background playback guarantee.
 
 **Retest on devices after deployment:** Use a local, non-sensitive PDF in
 Downloads. Try both PDF and Browse all files, cancel and retry. Check the
-destination with sync on and off. On a long text page scroll to the last line,
-then swipe up again. Reverse, switch to Book, and check horizontal turns.
+destination with sync on and off. Scroll through several pages without a forced
+stop. Reverse, switch to Book, and check horizontal turns.
 Listen in Full page across a page break, switch to Reading text, then reopen a
 bookmark. Confirm audible speech, actual folder availability and pinch zoom on
 the three reported phones. Image-only scans still require OCR.

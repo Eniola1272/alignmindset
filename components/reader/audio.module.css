@@ -59,7 +59,13 @@
 .dock {height:96px;}
 .bar {position:fixed;bottom:0;left:0;right:0;z-index:20;background:#103f36;color:white;padding:12px max(5%,calc((100% - 1180px)/2)) max(12px,env(safe-area-inset-bottom));font:14px/1.5 var(--sans);}
 .bar img {width:50px;height:50px;}
-.bar a {color:white;min-width:0;flex:1;text-decoration:none;}
+.bar a {color:white;min-width:0;flex:1;text-decoration:none;display:flex;align-items:center;gap:8px;min-height:44px;}
+.bar a div {min-width:0;}
+.bar a svg,.bar button {flex-shrink:0;}
+.bar button:disabled {opacity:.4;cursor:default;}
+.bar :focus-visible {outline:2px solid #ffd980;}
+.played {position:absolute;top:0;left:0;height:3px;background:#f8c759;}
+.minimize {min-height:42px;font-weight:600;}
 .bar b,.bar span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bar span {font-size:12px;color:#e0ebe5;}
 .bar button {display:grid;place-items:center;cursor:pointer;color:white;background:none;border:0;padding:0;}
@@ -87,6 +93,8 @@
   .info .save {margin:12px 0;}
   .sources {gap:6px;}
   .transport {gap:6px;}
-  .bar {gap:6px;}
+  .bar {gap:2px;padding-inline:8px;}
+  .bar img {display:none;}
+  .bar a {gap:3px;}
   .tracks button {gap:8px;}
 }

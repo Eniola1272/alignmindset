@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, BookOpen, Bookmark, Cloud, CloudUpload, Flag, Headphones, LayoutGrid, List, Search, Trash2, Users, X } from "lucide-react";
 import { AddBook } from "./add-book";
+import { Hint } from "./hint";
 import { first, type Book, type RecordState } from "@/lib/reader/model";
 import { clearPosition, importableProgress, resume } from "@/lib/reader/sync";
 import { mergeShelf, pdfUrl, personalFormat } from "@/lib/reader/personal";
@@ -12,7 +13,7 @@ import type { ReaderProfile } from "@/lib/reader/positions";
 import { ReaderHeader } from "./reader-header";
 import { useAutoSync } from "./use-auto-sync";
 import { audiobook, audiobooks } from "@/lib/reader/audio";
-import { useCurrentAudio } from "./audio-session";
+import { useCurrentAudio, useSession } from "./audio-session";
 import { useToast } from "@/components/toast-provider";
 import s from "./reader.module.css";
 
@@ -36,6 +37,7 @@ export function Shelf({books, invalid, profile, login}: {
 }) {
   const router = useRouter();
   const current = useCurrentAudio();
+  const setSession = useSession();
   const [items, setItems] = useState(() => mergeShelf([], profile?.pdfs ?? [], books));
   const [records, setRecords] = useState<Record<string, RecordState>>({});
   const [filter, setFilter] = useState<typeof filters[number]>("All");
@@ -86,9 +88,9 @@ export function Shelf({books, invalid, profile, login}: {
 
   useEffect(() => {
     if (!current || current.user !== profile?.id) return;
+    setRecords(old => ({...old,[current.id]:current.state}));
     const book = audiobook(current.id);
     if (!book) return;
-    setRecords(old => ({...old,[book.id]:current.state}));
     setItems(old => {
       if (!current.state.onShelf) return old.filter(b => b.id !== book.id);
       return old.some(b => b.id === book.id) ? old : [book,...old];
@@ -142,6 +144,7 @@ export function Shelf({books, invalid, profile, login}: {
       ? `Delete "${book.title}", its bookmarks and progress from your cloud library and this device? Separate local copies on other devices will remain.`
       : `Remove "${book.title}" and its reading progress from this device?`;
     if (!confirm(warning)) return;
+    if (current?.id===book.id) setSession(null);
     setBusy(true);
     try {
       if (cloud && profile) {
@@ -224,11 +227,11 @@ export function Shelf({books, invalid, profile, login}: {
             {query && <button aria-label="Clear search" onClick={() => setQuery("")}><X size={16}/></button>}
           </label>
           <div className={s.views}>
-            {[LayoutGrid, List].map((Icon, i) => <button key={i} aria-pressed={list === !!i}
-              title={i ? "List view" : "Grid view"} onClick={() => {
+            {[LayoutGrid, List].map((Icon, i) => <Hint key={i} label={i ? "List view" : "Grid view"}>
+              <button aria-pressed={list === !!i} onClick={() => {
                 setList(!!i);
                 try {localStorage.setItem("reader:view", i ? "list" : "grid");} catch {}
-              }}><Icon size={18}/></button>)}
+              }}><Icon size={18}/></button></Hint>)}
           </div>
         </div>
         <div className={s.filters}>
@@ -253,7 +256,9 @@ export function Shelf({books, invalid, profile, login}: {
               </button>}
             {book.kind === "cloud" && <span className={s.synced} title="Synced across devices"><Cloud size={16}/>Synced</span>}
             {(book.kind === "local" || book.kind === "cloud" || (book.kind === "purchase" && !profile?.ownsPurchase)) &&
-              <button className={s.remove} disabled={busy || !!syncing} title={book.kind === "cloud" ? "Delete from cloud library" : "Remove from this device"} onClick={() => remove(book)}><Trash2 size={16}/></button>}
+              <Hint label={book.kind === "cloud" ? "Delete from cloud library" : "Remove from this device"}>
+                <button className={s.remove} disabled={busy || !!syncing} onClick={() => remove(book)}><Trash2 size={16}/></button>
+              </Hint>}
           </article>)}
         </div>
         {!visible.length && <div className={s.empty}>
